@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createApp } from '../server/app.js';
-import { createGemini, lightThinking, rankFlashModels } from '../server/gemini.js';
+import { createGemini, lightThinking, modelOrder, rankFlashModels } from '../server/gemini.js';
 import { buildCatalog, guessMapping } from '../public/js/shared/domain.js';
 import { checkSet, demoSet, prepare, tierCap } from '../public/js/shared/planner.js';
 import { checkColors, suggestColors } from '../public/js/shared/colors.js';
@@ -268,4 +268,10 @@ test('a model that stalls is skipped for the next one', async () => {
   assert.ok(Object.values(res.json.sets).every((s) => s.source === 'ai'));
   assert.deepEqual(lightThinking('gemini-3.6-flash'), { thinkingConfig: { thinkingLevel: 'low' } });
   assert.deepEqual(lightThinking('gemini-2.0-flash'), {});
+});
+
+test('Flash-Lite is the second choice and models that just failed go last', () => {
+  const names = ['gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.7-flash-lite', 'gemini-3.5-flash-lite'];
+  assert.deepEqual(modelOrder(names).slice(0, 3), ['gemini-3.8-flash', 'gemini-3.7-flash-lite', 'gemini-3.7-flash']);
+  assert.equal(modelOrder(names, (n) => n === 'gemini-3.8-flash').at(-1), 'gemini-3.8-flash');
 });

@@ -3,9 +3,10 @@
 const HOST = 'https://generativelanguage.googleapis.com/v1beta';
 
 export class GeminiError extends Error {
-  constructor(reason) {
+  constructor(reason, limit = '') {
     super(reason);
-    this.reason = reason; // no_key | bad_key | no_model | busy | slow | bad_reply | unreachable
+    this.limit = limit; // the name of Google's quota, when it says which one ran out
+    this.reason = reason; // no_key | bad_key | no_model | quota | busy | slow | bad_reply | unreachable
   }
 }
 
@@ -26,6 +27,18 @@ export function rankFlashModels(models) {
     .map((m) => m.name);
 }
 
+// The newest model first, then the best Flash-Lite, which is quicker and has room when the big one is full.
+export function modelOrder(names, resting = () => false) {
+  const lite = names.find((n) => n.includes('-lite'));
+  const order = [...new Set([names[0], lite, ...names])].filter(Boolean);
+  return [...order.filter((n) => !resting(n)), ...order.filter(resting)];
+}
+
+const limitName = (data) => {
+  const ids = (data?.error?.details || []).flatMap((d) => d.violations || []).map((v) => String(v.quotaId || v.quotaMetric || ''));
+  return [...new Set(ids)].filter((i) => /^[\w./-]{1,120}$/.test(i)).join(', ');
+};
+
 // Long thinking makes a customer wait and adds little to these short tasks.
 export function lightThinking(model) {
   const version = Number(model.match(/^gemini-(\d+(?:\.\d+)?)/)?.[1]);
@@ -40,6 +53,7 @@ export function createGemini({ apiKey, model, fetchImpl = fetch, log = console.w
   let models = null;
   let health = null;
   let checking = null;
+  const rests = new Map(); // task and model -> until when it is tried last
 
   async function call(path, body, timeout) {
     let res;
@@ -61,7 +75,8 @@ export function createGemini({ apiKey, model, fetchImpl = fetch, log = console.w
     const detail = JSON.stringify(data?.error?.details || '') + (data?.error?.message || '');
     if (res.status === 401 || res.status === 403 || (res.status === 400 && /API_KEY|api key/i.test(detail))) throw new GeminiError('bad_key');
     if (res.status === 404) throw new GeminiError('no_model');
-    if (res.status === 429 || res.status >= 500) throw new GeminiError('busy');
+    if (res.status === 429) throw new GeminiError('quota', limitName(data));
+    if (res.status >= 500) throw new GeminiError('busy');
     log(`Gemini answered with status ${res.status}`);
     throw new GeminiError('bad_reply');
   }
@@ -99,7 +114,8 @@ export function createGemini({ apiKey, model, fetchImpl = fetch, log = console.w
   }
 
   // Tries models in order until one answers. The whole wait stays under the given limit.
-  async function firstAnswer(names, body, { each, total, giveUp }, read) {
+  async function firstAnswer(task, body, { tries, each, total, giveUp }, read) {
+    const names = modelOrder(await modelList(), (n) => rests.get(task + n) > now()).slice(0, tries);
     const end = now() + total;
     let last;
     for (const name of names) {
@@ -108,10 +124,13 @@ export function createGemini({ apiKey, model, fetchImpl = fetch, log = console.w
       try {
         const generationConfig = { ...body.generationConfig, ...lightThinking(name) };
         const data = await call(`/models/${encodeURIComponent(name)}:generateContent`, { ...body, generationConfig }, Math.min(each, end - started));
-        return read(data);
+        const answer = read(data);
+        rests.delete(task + name);
+        return answer;
       } catch (e) {
         last = e;
-        log(`Gemini model ${name}: ${e.reason || 'error'} after ${Math.round((now() - started) / 1000)}s`);
+        if (['quota', 'busy', 'slow', 'no_model'].includes(e.reason)) rests.set(task + name, now() + 5 * 60_000);
+        log(`Gemini ${task} with ${name}: ${e.reason || 'error'}${e.limit ? ` (${e.limit})` : ''} after ${Math.round((now() - started) / 1000)}s`);
         if (giveUp.includes(e.reason)) break;
       }
     }
@@ -135,10 +154,8 @@ export function createGemini({ apiKey, model, fetchImpl = fetch, log = console.w
     async askSearch({ system, text }) {
       if (!key) throw new GeminiError('no_key');
       const body = { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text }] }], tools: [{ googleSearch: {} }] };
-      const names = await modelList();
-      // Keys without billing may search only with the 2.5 models, so one of those is always tried.
-      const tries = [...new Set([...names.slice(0, 2), names.find((n) => n.startsWith('gemini-2.5-flash'))].filter(Boolean))];
-      return firstAnswer(tries, body, { each: 45_000, total: 80_000, giveUp: ['bad_key', 'unreachable'] }, (data) => {
+      // Which models may search depends on the key's plan, and a refusal is instant, so more of them are tried.
+      return firstAnswer('search', body, { tries: 8, each: 35_000, total: 80_000, giveUp: ['bad_key', 'unreachable'] }, (data) => {
         const { content, groundingMetadata: g = {} } = data.candidates?.[0] || {};
         return {
           parts: (content?.parts || []).map((p) => (p.thought ? '' : p.text || '')),
@@ -157,7 +174,7 @@ export function createGemini({ apiKey, model, fetchImpl = fetch, log = console.w
         contents: [{ role: 'user', parts }],
         generationConfig: { responseMimeType: 'application/json', responseSchema: schema },
       };
-      return firstAnswer((await modelList()).slice(0, 3), body, { each: 25_000, total: 45_000, giveUp: ['bad_key', 'unreachable', 'bad_reply'] }, (data) => {
+      return firstAnswer('json', body, { tries: 4, each: 18_000, total: 50_000, giveUp: ['bad_key', 'unreachable', 'bad_reply'] }, (data) => {
         const text = (data.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
         try {
           return JSON.parse(text);
