@@ -55,22 +55,12 @@ label { display: block; font-weight: 700; margin-bottom: 4px; }
 .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; padding: 0; }
 .file:focus-within { outline: 3px solid var(--brick); outline-offset: 2px; }
 
-/* sign in */
-.login { min-height: 100%; display: grid; place-items: center; background: var(--slate); padding: 24px; position: relative; }
-.login form { width: min(360px, 100%); display: grid; gap: 8px; color: #fff; }
-.login h1 { margin-bottom: 20px; color: var(--cream); }
-.login input { color: var(--ink); border-color: var(--paper); }
-.login .field-error { color: var(--cream); }
-.login button.quiet { color: var(--cream); }
-.login .lang { position: absolute; top: 16px; inset-inline-end: 16px; }
-.login .primary:focus-visible, .login input:focus-visible { outline-color: var(--cream); }
-
 /* shell */
 #app { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
 .bar { display: flex; align-items: center; gap: 4px; padding: 0 16px; background: var(--slate); color: #fff; }
 .brand { margin-inline-end: 24px; white-space: nowrap; }
-.bar button, .login .lang { background: none; border-color: transparent; color: #fff; padding: 0 14px; min-height: 52px; border-radius: 0; }
-@media (hover: hover) { .bar button:hover, .login .lang:hover { background: var(--ink); } }
+.bar button { background: none; border-color: transparent; color: #fff; padding: 0 14px; min-height: 52px; border-radius: 0; }
+@media (hover: hover) { .bar button:hover { background: var(--ink); } }
 .bar button:focus-visible { outline-color: var(--cream); outline-offset: -4px; }
 .bar nav { display: flex; margin-inline-end: auto; }
 .bar nav button[aria-current=page] { background: var(--cream); color: var(--ink); font-weight: 700; }
@@ -219,7 +209,7 @@ dialog::backdrop { background: rgb(47 51 51 / .6); }
   @page { margin: 14mm; }
   html, body { height: auto; }
   body { background: #fff; }
-  #app, #login, dialog, .toast { display: none !important; }
+  #app, dialog, .toast { display: none !important; }
   .quote { display: block; font-size: 11pt; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .quote header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2pt solid var(--slate); padding-bottom: 6pt; }
   .quote .scene { width: 100%; max-height: 88mm; object-fit: contain; margin: 6pt 0; }

@@ -9,7 +9,6 @@ import { checkSet, demoSet, prepare, tierCap } from '../public/js/shared/planner
 import { sampleSheet } from '../public/js/samples.js';
 
 const KEY = 'test-key-THIS-MUST-NOT-LEAK-123';
-const PASSWORD = 'correct horse';
 const [head, ...rows] = sampleSheet('en');
 const items = buildCatalog(rows, guessMapping(head)).items;
 const inStock = items.filter((i) => i.stock > 0);
@@ -70,39 +69,26 @@ const wellFormed = (sets) => {
 
 let web;
 before(async () => {
-  web = await start({ GEMINI_API_KEY: KEY, APP_PASSWORD: PASSWORD });
+  web = await start({ GEMINI_API_KEY: KEY });
 });
 after(() => servers.forEach((s) => s.close()));
 
-test('AI routes need the staff password', async () => {
-  const visitor = await start({ GEMINI_API_KEY: KEY, APP_PASSWORD: PASSWORD });
-  assert.equal((await visitor('/api/sets', { room, items: inStock })).status, 401);
-  assert.equal((await visitor('/api/categories', { items: [{ id: 'a', name: 'b' }] })).status, 401);
-  assert.equal((await visitor('/api/sets', { room, items: inStock }, { headers: { cookie: `rsb_session=${Date.now() + 1e6}.abc.def` } })).status, 401);
-  assert.equal((await visitor('/api/login', { password: 'wrong' })).status, 401);
-  assert.equal((await visitor('/api/login', { password: { $ne: 1 } })).status, 401);
-  for (let i = 0; i < 8; i++) await visitor('/api/login', { password: 'wrong' });
-  assert.equal((await visitor('/api/login', { password: PASSWORD })).status, 429);
-  const res = await web('/api/login', { password: PASSWORD });
-  assert.equal(res.status, 200);
-  assert.match(res.headers.get('set-cookie'), /HttpOnly.*SameSite=Strict/);
-});
-
-test('without APP_PASSWORD the AI routes stay locked', async () => {
-  const open = await start({ GEMINI_API_KEY: KEY });
-  assert.equal((await open('/api/login', { password: '' })).status, 503);
-  assert.equal((await open('/api/sets', { room, items: inStock })).status, 503);
+test('the AI routes work without a password and are rate limited', async () => {
+  const visitor = await start({ GEMINI_API_KEY: KEY });
+  replies = [say(goodAll())];
+  assert.equal((await visitor('/api/sets', { room, items: inStock })).status, 200);
+  for (let i = 0; i < 39; i++) await visitor('/api/sets', { room, items: [] });
+  assert.equal((await visitor('/api/sets', { room, items: inStock })).status, 429);
 });
 
 test('health says only whether the key is configured and working, and is cached', async () => {
   const before_ = calls.length;
   for (let i = 0; i < 4; i++) assert.deepEqual((await web('/api/health')).json, { configured: true, working: true });
   assert.ok(calls.length - before_ <= 1);
-  const none = await start({ APP_PASSWORD: PASSWORD });
+  const none = await start({  });
   assert.deepEqual((await none('/api/health')).json, { configured: false, working: false });
-  const wrong = await start({ GEMINI_API_KEY: KEY, APP_PASSWORD: PASSWORD }, async () => reply(400, { error: { message: `API key not valid ${KEY}`, details: [{ reason: 'API_KEY_INVALID' }] } }));
+  const wrong = await start({ GEMINI_API_KEY: KEY }, async () => reply(400, { error: { message: `API key not valid ${KEY}`, details: [{ reason: 'API_KEY_INVALID' }] } }));
   assert.deepEqual((await wrong('/api/health')).json, { configured: true, working: false });
-  await wrong('/api/login', { password: PASSWORD });
   const res = await wrong('/api/sets', { room, items: inStock });
   assert.equal(res.json.aiError, 'bad_key');
   wellFormed(res.json.sets);
@@ -126,8 +112,7 @@ test('valid AI sets pass through, with the key only in the header', async () => 
 });
 
 test('GEMINI_MODEL is used when set', async () => {
-  const fixed = await start({ GEMINI_API_KEY: KEY, GEMINI_MODEL: 'my-flash', APP_PASSWORD: PASSWORD });
-  await fixed('/api/login', { password: PASSWORD });
+  const fixed = await start({ GEMINI_API_KEY: KEY, GEMINI_MODEL: 'my-flash' });
   replies = [say(goodAll())];
   await fixed('/api/sets', { room, items: inStock });
   assert.match(calls.at(-1).url, /models\/my-flash:generateContent$/);

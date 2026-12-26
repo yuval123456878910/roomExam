@@ -15,5 +15,3 @@ services:
         sync: false
       - key: GEMINI_MODEL
         sync: false
-      - key: APP_PASSWORD
-        sync: false

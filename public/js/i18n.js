@@ -1,12 +1,8 @@
 const he = {
-  staffPassword: 'סיסמת צוות', signIn: 'כניסה', signOut: 'יציאה', continueDemo: 'המשך במצב הדגמה',
-  passwordNotSet: 'לא הוגדרה סיסמה בשרת. יש להוסיף APP_PASSWORD בהגדרות Environment ב-Render. עד אז אפשר לעבוד במצב הדגמה.',
-  wrongPassword: 'הסיסמה שגויה.', tooMany: 'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.', offline: 'אין חיבור לשרת.',
   navRoom: 'חדר', navCatalog: 'קטלוג', switchLang: 'English',
   modeDemo: 'מצב הדגמה', modeTitle: 'מצב הדגמה',
   modeMissing: 'לא הוגדר מפתח Gemini בשרת, ולכן הסטים נבחרים לפי כללי צבע וסגנון פשוטים. כדי להפעיל את ה-AI, הוסיפו GEMINI_API_KEY בהגדרות Environment ב-Render.',
   modeBroken: 'מפתח Gemini שבשרת לא עובד: הוא שגוי, חסום או שאין גישה ל-Gemini כרגע. בינתיים הסטים נבחרים לפי כללי צבע וסגנון פשוטים. בדקו את GEMINI_API_KEY בהגדרות Environment ב-Render.',
-  modeLocked: 'נכנסתם בלי סיסמה, ולכן ה-AI כבוי והסטים נבחרים לפי כללי צבע וסגנון פשוטים.',
   stageLabel: 'החדר בתלת-ממד', topView: 'מבט מלמעלה', resetView: 'איפוס מבט', shapesNote: 'צורות פשוטות במידות האמיתיות, לא דגמים מדויקים',
   no3d: 'הדפדפן לא מציג תלת-ממד. הסטים, המחירים והצעת המחיר עובדים כרגיל.',
   needCatalog: 'כדי לבנות סט צריך קודם קטלוג.', openCatalog: 'לקטלוג', building: 'מרכיבים שלושה סטים…',
@@ -45,14 +41,10 @@ const he = {
 };
 
 const en = {
-  staffPassword: 'Staff password', signIn: 'Sign in', signOut: 'Sign out', continueDemo: 'Continue in Demo mode',
-  passwordNotSet: 'No password is set on the server. Add APP_PASSWORD under Environment in Render. Until then you can work in Demo mode.',
-  wrongPassword: 'Wrong password.', tooMany: 'Too many attempts. Try again in a few minutes.', offline: 'No connection to the server.',
   navRoom: 'Room', navCatalog: 'Catalog', switchLang: 'עברית',
   modeDemo: 'Demo mode', modeTitle: 'Demo mode',
   modeMissing: 'The server has no Gemini key, so sets are picked with simple colour and style rules. To turn the AI on, add GEMINI_API_KEY under Environment in Render.',
   modeBroken: 'The Gemini key on the server is not working: it is wrong, blocked, or Gemini cannot be reached right now. Until then, sets are picked with simple colour and style rules. Check GEMINI_API_KEY under Environment in Render.',
-  modeLocked: 'You came in without a password, so the AI is off and sets are picked with simple colour and style rules.',
   stageLabel: 'The room in 3D', topView: 'Top view', resetView: 'Reset view', shapesNote: 'Simple shapes at the real dimensions, not exact models',
   no3d: 'This browser cannot show 3D. Sets, prices and quotes still work.',
   needCatalog: 'Add a catalog first, then build a set.', openCatalog: 'Open catalog', building: 'Putting three sets together…',

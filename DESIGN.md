@@ -136,7 +136,7 @@ A salesperson uses this on a tablet with a customer beside them. Both look at th
 The ten colours come from the shop's palette: https://coolors.co/palette/7a746d-cbc4b5-cfbca7-fae3c8-c2a27e-c7b3b3-999896-857f73-545959-8f5956
 
 - **Primary (#8f5956):** brick, for the one main action on a screen and for focus and selection outlines.
-- **Secondary (#545959):** slate, for the top bar, the sign-in screen and a chosen room type.
+- **Secondary (#545959):** slate, for the top bar and a chosen room type.
 - **Tertiary (#fae3c8):** cream, for the totals, the current page and anything the staff should look over.
 - **Backdrop (#7a746d):** stone, behind the 3D room so light walls stand out. Not behind small text.
 - **Outline (#857f73) and line (#d8d3c8):** control borders and dividers.

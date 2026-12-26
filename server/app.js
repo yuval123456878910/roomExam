@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
-import { createAuth } from './auth.js';
 import { createGemini, GeminiError } from './gemini.js';
 import { buildSets, suggestCategories } from './ai.js';
 import { BadInput, readImages, readItems, readNames, readRoom } from './validate.js';
@@ -18,7 +17,6 @@ export function createApp({ env = process.env, gemini } = {}) {
   const app = express();
   const live = env.NODE_ENV === 'production';
   const onRender = Boolean(env.RENDER);
-  const auth = createAuth(env.APP_PASSWORD, { secure: live });
   const ai = gemini || createGemini({ apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL });
 
   app.disable('x-powered-by');
@@ -71,26 +69,13 @@ export function createApp({ env = process.env, gemini } = {}) {
     const { configured, working } = await ai.health();
     res.json({ configured, working });
   });
-  api.get('/session', (req, res) => res.json({ ready: auth.ready, signedIn: auth.signedIn(req) }));
-  api.post('/login', limit(15, 10, { skipSuccessfulRequests: true }), express.json({ limit: '1kb' }), (req, res) => {
-    if (!auth.ready) return res.status(503).json({ error: 'password_not_set' });
-    if (!auth.check(req.body?.password)) return res.status(401).json({ error: 'wrong_password' });
-    auth.signIn(res);
-    res.json({ ok: true });
-  });
-  api.post('/logout', (_req, res) => {
-    auth.signOut(res);
-    res.json({ ok: true });
-  });
-
-  // Sign-in is checked before a large body is read.
-  api.post('/sets', auth.guard, limit(10, 40), express.json({ limit: '2mb' }), async (req, res) => {
+  api.post('/sets', limit(10, 40), express.json({ limit: '2mb' }), async (req, res) => {
     const room = readRoom(req.body?.room);
     const items = readItems(req.body?.items, 150);
     const images = readImages(req.body?.images, new Set(items.map((i) => i.id)), 12);
     res.json(await buildSets({ gemini: ai, room, items, images }));
   });
-  api.post('/categories', auth.guard, limit(10, 120), express.json({ limit: '3mb' }), async (req, res) => {
+  api.post('/categories', limit(10, 120), express.json({ limit: '3mb' }), async (req, res) => {
     const items = readNames(req.body?.items, 20);
     const images = readImages(req.body?.images, new Set(items.map((i) => i.id)), 20);
     res.json({ categories: await suggestCategories({ gemini: ai, items, images }) });

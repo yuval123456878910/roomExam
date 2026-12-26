@@ -98,7 +98,7 @@ async function suggestCategories() {
   if (!open.length) return;
   busy = true;
   render();
-  if (state.ai.allowed && state.ai.working) {
+  if (state.ai.working) {
     for (let i = 0; i < open.length; i += 20) {
       const batch = open.slice(i, i + 20);
       try {

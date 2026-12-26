@@ -14,7 +14,7 @@ export const state = {
   selected: null,
   view: 'room',
   editing: true,
-  ai: { allowed: false, configured: false, working: false },
+  ai: { configured: false, working: false },
 };
 
 const KEY = 'rsb-work-1';

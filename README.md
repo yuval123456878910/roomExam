@@ -10,13 +10,14 @@ A web app for furniture shops. A salesperson enters a room and a budget, and the
 
 | Variable | Needed | What it is |
 | --- | --- | --- |
-| `APP_PASSWORD` | Yes | The password staff type to enter. Without it the AI routes stay locked and the app runs in Demo mode only. |
 | `GEMINI_API_KEY` | For AI | Google Gemini key. Without it, or if it is wrong, the app says so and uses Demo mode. |
 | `GEMINI_MODEL` | No | A model name. If empty, the server picks the newest stable Flash model the key can use. |
 
-4. Open the site and sign in. **Demo mode** in the top bar means the AI is off. Press it to see why.
+4. Open the site. **Demo mode** in the top bar means the AI is off. Press it to see why.
 
-A changed variable takes effect after a redeploy. Changing `APP_PASSWORD` signs everyone out.
+A changed variable takes effect after a redeploy.
+
+The site has no password. Anyone with the link can open it and use the Gemini quota, up to 40 set requests and 120 category requests per address every 10 minutes. Set a spending limit on the key in Google AI Studio.
 
 ## Run locally
 
@@ -62,7 +63,7 @@ Essentials: living room, sofa and coffee table. Bedroom, bed and cabinet. Dining
 
 ## Files
 
-- `server.js`, `server/`: Express app, sign-in, input checks, Gemini calls
+- `server.js`, `server/`: Express app, input checks, Gemini calls
 - `public/js/shared/`: parsing, budget rules and floor plan, used by both the server and the browser
 - `public/js/`: screens, 3D viewer and furniture shapes
 - `test/`: automated tests
