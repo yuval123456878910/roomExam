@@ -6,7 +6,7 @@ export const state = {
   invalid: [],
   online: [], // items the salesperson picked from an online search
   room: {
-    type: 'living', length: 500, width: 400, height: 270, wallColor: '#e9e2d6', floorColor: DEFAULT_FLOOR, budget: 1500000, style: '',
+    type: 'living', name: '', suggested: '', length: 500, width: 400, height: 270, wallColor: '#e9e2d6', floorColor: DEFAULT_FLOOR, budget: 1500000, style: '',
     doors: [{ wall: 'front', offset: 10, width: 90 }], windows: [], wishes: [], extras: [], words: '', unlimited: false, must: { categories: [], ids: [] },
   },
   sets: null, // { value|balanced|premium: { lines, source, placements, tight } }
@@ -40,6 +40,8 @@ export function loadState() {
     saved.room.floorColor ||= DEFAULT_FLOOR;
     saved.room.wishes ||= [];
     saved.room.extras ||= [];
+    saved.room.name ||= '';
+    saved.room.suggested ||= '';
     saved.notices = (saved.notices || []).filter((n) => n.key !== 'shortWishes'); // from an earlier version
     Object.assign(state, saved);
   } catch { /* nothing usable saved */ }

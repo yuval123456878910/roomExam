@@ -2,7 +2,9 @@
 // Money is always an integer number of agorot, sizes are always centimetres.
 
 export const CATEGORIES = ['sofa', 'armchair', 'bed', 'table', 'chair', 'cabinet', 'shelf', 'lamp', 'rug'];
-export const ROOM_TYPES = ['living', 'bedroom', 'dining', 'office'];
+export const ROOM_TYPES = ['living', 'bedroom', 'dining', 'office', 'other'];
+// The AI gets the name the salesperson gave the room when it is none of the usual ones.
+export const roomKind = (room) => (room.type === 'other' && room.name ? room.name : room.type);
 export const WALLS = ['back', 'right', 'front', 'left'];
 
 export const clean = (value, max = 120) =>

@@ -82,15 +82,17 @@ function refreshMode() {
 /* ---------- building sets ---------- */
 
 // Reads a description of the room with the AI, fills in the form and builds the sets.
-async function describe(description, styles) {
+// With roomOnly the text is just the name of a room, and the AI only says which furniture it needs.
+async function describe(description, styles, roomOnly = false) {
   if (building || !aiReady()) return;
   building = 'planning';
   $('build').disabled = $('create-room').disabled = true;
   refreshStage();
   let done = null;
   try {
-    const reply = await api('plan', { description, styles });
-    done = applyPlan(readPlan(reply.plan, styles), state.room);
+    const reply = await api('plan', { description, styles, roomOnly });
+    const plan = readPlan(reply.plan, styles);
+    done = roomOnly ? { room: { ...state.room, wishes: plan.wishes, suggested: description }, unsaid: {} } : applyPlan(plan, state.room);
     done.room.words = description;
   } catch (e) {
     toast(t(e.code === 'too_many' ? 'tooMany' : 'planDown'), 7000);
@@ -99,7 +101,7 @@ async function describe(description, styles) {
   if (done) state.room = done.room;
   saveState();
   refresh();
-  if (!done) return;
+  if (!done) return roomOnly ? build() : undefined;
   const errors = Object.values(roomErrors(state.room));
   if (errors.length) return toast(errors.join(' '), 7000);
   const { room } = state;

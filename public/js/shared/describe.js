@@ -1,6 +1,6 @@
 // Turns the AI's reading of a room description into room settings. Shared by browser and server.
 import { readExtras, readWishes } from './wishes.js';
-import { ROOM_TYPES, WALLS } from './domain.js';
+import { ROOM_TYPES, WALLS, clean } from './domain.js';
 import { isHex } from './colors.js';
 import { wallLength } from './layout.js';
 
@@ -10,8 +10,10 @@ const openings = (raw, max) => (Array.isArray(raw) ? raw.map(opening).filter(Boo
 
 // Every AI reading of a room goes through this. Anything missing or out of range becomes null.
 export function readPlan(raw, styles) {
+  const name = raw?.type === 'other' && typeof raw.name === 'string' ? clean(raw.name, 40) : '';
   return {
-    type: ROOM_TYPES.includes(raw?.type) ? raw.type : null,
+    type: ROOM_TYPES.includes(raw?.type) && (raw.type !== 'other' || name) ? raw.type : null,
+    name,
     length: between(raw?.length, 100, 2000),
     width: between(raw?.width, 100, 2000),
     height: between(raw?.height, 180, 600),
@@ -30,10 +32,12 @@ export function readPlan(raw, styles) {
 export function applyPlan(plan, now) {
   const room = structuredClone(now);
   for (const k of ['type', 'length', 'width', 'height', 'wallColor', 'floorColor']) if (plan[k] !== null) room[k] = plan[k];
+  if (plan.type !== null) room.name = plan.name;
   if (plan.budget !== null) room.budget = plan.budget * 100;
   room.style = plan.style;
   room.wishes = plan.wishes;
   room.extras = plan.extras;
+  room.suggested = '';
   room.must = { categories: [], ids: [] };
   // Openings without a stated place go in the middle of their wall.
   const place = (list, usual) => list.map((o) => {

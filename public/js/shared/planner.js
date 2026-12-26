@@ -15,12 +15,14 @@ const ESSENTIALS = {
   bedroom: { bed: 1, cabinet: 1 },
   dining: { highTable: 1, chair: 2 },
   office: { highTable: 1, chair: 1 },
+  other: { table: 1, seat: 1 }, // used when the AI has not said what the room needs
 };
 const EXTRAS = {
   living: ['rug', 'lamp', 'armchair', 'cabinet', 'shelf', 'lamp', 'armchair'],
   bedroom: ['rug', 'lamp', 'cabinet', 'lamp', 'armchair', 'shelf'],
   dining: ['chairs', 'rug', 'lamp', 'cabinet', 'shelf'],
   office: ['lamp', 'shelf', 'cabinet', 'rug', 'armchair'],
+  other: ['shelf', 'lamp', 'rug', 'cabinet'],
 };
 // Rough share of the budget each role gets when the Demo rules pick a price level.
 const SHARE = { sofa: 0.38, bed: 0.4, highTable: 0.3, lowTable: 0.12, chair: 0.09, cabinet: 0.18, shelf: 0.12, armchair: 0.18, lamp: 0.06, rug: 0.12 };

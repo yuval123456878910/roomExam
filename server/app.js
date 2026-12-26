@@ -87,7 +87,7 @@ export function createApp({ env = process.env, gemini } = {}) {
   api.post('/plan', limit(10, 20), express.json({ limit: '20kb' }), async (req, res) => {
     const description = readText(req.body?.description, 'description', 600);
     if (!description) throw new BadInput('description');
-    res.json({ plan: await planRoom({ gemini: ai, description, styles: readStyles(req.body?.styles) }) });
+    res.json({ plan: await planRoom({ gemini: ai, description, styles: readStyles(req.body?.styles), roomOnly: req.body?.roomOnly === true }) });
   });
   // Google charges for searches, so there is also one daily limit for the whole site.
   api.post('/online', limit(10, 15), limit(24 * 60, 200, { keyGenerator: () => 'site' }), express.json({ limit: '20kb' }), async (req, res) => {

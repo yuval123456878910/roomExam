@@ -69,6 +69,8 @@ Essentials: living room, sofa and coffee table. Bedroom, bed and cabinet. Dining
 
 Things the shop does not sell, such as a monitor, a pencil case or a table with three legs, are drawn in 3D for illustration. They are marked, have no price and are left out of the quote's table, which names them under the picture.
 
+For a room that is not one of the four usual types, press "Another room" and type its name. The AI suggests furniture for it from the kinds the shop sells, and each suggestion can be removed. Without the AI it gets a table, a seat and matching pieces.
+
 What it understood appears under Must-have items and can be removed there. A size or budget that is not mentioned stays as it is in the form, and the app says so.
 
 **Search online** is in the Add item and Swap dialogs. Gemini searches Google and returns products with a link to each shop. The salesperson checks the price and size on the shop's page before the item enters the set, and fills in anything that was not found. A link to a product page can be pasted instead of a search. Google opens the page, never this server, and when the shop blocks it the salesperson fills in the details.

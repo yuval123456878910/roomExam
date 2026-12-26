@@ -160,9 +160,10 @@ function openAdd(set) {
 
 /* ---------- exports ---------- */
 
+const roomTitle = (room) => (room.type === 'other' && room.name ? isolate(room.name) : t(room.type));
 const roomText = () => {
   const { room } = state;
-  return t('roomLine', { type: t(room.type), size: formatSize({ w: room.length, d: room.width, h: room.height }) });
+  return t('roomLine', { type: roomTitle(room), size: formatSize({ w: room.length, d: room.width, h: room.height }) });
 };
 const today = () => new Date().toLocaleDateString(document.documentElement.lang === 'he' ? 'he-IL' : 'en-GB');
 
@@ -234,7 +235,7 @@ function noticeText(n) {
 export function renderResults(root) {
   const set = activeSet();
   const byId = itemsById();
-  const head = el('div', { className: 'panel-head' }, el('h2', {}, t(state.room.type)), set ? button(t('roomColors'), hooks.editColors, { className: 'quiet', id: 'room-colors' }) : null, button(t('editRoom'), hooks.editRoom, { className: 'quiet', id: 'edit-room' }));
+  const head = el('div', { className: 'panel-head' }, el('h2', { dir: 'auto' }, roomTitle(state.room)), set ? button(t('roomColors'), hooks.editColors, { className: 'quiet', id: 'room-colors' }) : null, button(t('editRoom'), hooks.editRoom, { className: 'quiet', id: 'edit-room' }));
   const notices = state.notices.length ? [el('div', { className: 'note' }, state.notices.map((n) => el('div', {}, el('p', {}, noticeText(n)), n.find && set ? button(t('findMore', { kind: t(n.find) }), () => findOnline(set, n.find), { className: 'quiet', 'data-find': n.find }) : null,
     n.find && !state.room.unlimited ? button(t('useUnlimited'), hooks.goUnlimited, { className: 'quiet', 'data-unlimited': n.find }) : null)))] : [];
 

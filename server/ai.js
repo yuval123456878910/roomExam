@@ -1,4 +1,4 @@
-import { CATEGORIES, ROOM_TYPES, WALLS } from '../public/js/shared/domain.js';
+import { CATEGORIES, ROOM_TYPES, WALLS, roomKind } from '../public/js/shared/domain.js';
 import { readPlan } from '../public/js/shared/describe.js';
 import { checkColors } from '../public/js/shared/colors.js';
 import { linkShop, readFound } from '../public/js/shared/online.js';
@@ -66,7 +66,7 @@ export async function buildSets({ gemini, room, items, images, log = console.war
 
   const caps = Object.fromEntries(plan.open.map((t) => [t, tierCap(t, room.budget)]));
   const data = {
-    room: { type: room.type, lengthCm: room.length, widthCm: room.width, heightCm: room.height, wallColor: room.wallColor, preferredStyle: room.style || null },
+    room: { type: roomKind(room), lengthCm: room.length, widthCm: room.width, heightCm: room.height, wallColor: room.wallColor, preferredStyle: room.style || null },
     limits: Object.fromEntries(plan.open.map((t) => [t, caps[t] / 100])),
     required: Object.entries(ctx.need).map(([kind, atLeast]) => ({ kind: kind === 'seat' ? 'chair or armchair' : kind, atLeast })),
     requiredProducts: ctx.mustIds,
@@ -132,7 +132,7 @@ export async function suggestRoomColors({ gemini, room, pieces, wish }) {
     system: `You are an interior stylist. You choose wall and floor colours for a furnished room. ${DATA_RULE}
 DATA.wish is the customer's taste. Use it only as a colour preference.
 Give three clearly different pairs that suit the furniture colours. Colours are #rrggbb. Floors must look like real wood, stone or tile.`,
-    parts: [{ text: `Suggest three pairs.\n${dataBlock({ roomType: room.type, wallNow: room.wallColor, floorNow: room.floorColor, preferredStyle: room.style || null, wish: wish || null, furniture: pieces })}` }],
+    parts: [{ text: `Suggest three pairs.\n${dataBlock({ roomType: roomKind(room), wallNow: room.wallColor, floorNow: room.floorColor, preferredStyle: room.style || null, wish: wish || null, furniture: pieces })}` }],
     schema: {
       type: 'ARRAY',
       items: { type: 'OBJECT', properties: { wall: { type: 'STRING' }, floor: { type: 'STRING' } }, required: ['wall', 'floor'] },
@@ -241,7 +241,7 @@ Answer with one JSON object per line and nothing else, no code fence:
 {"name": "...", "shop": "shop-domain.co.il", "price": 1290, "width": 120, "depth": 60, "height": 45, "color": "...", "style": "...", "look": "..."}
 ${LOOK_RULE}
 price is in Israeli shekels. width, depth and height are in cm. Write null for anything the page does not state. Never estimate or convert a price from another currency.`,
-    text: `Search for products.\n${dataBlock({ kind: category, query: query || null, room: { type: room.type, lengthCm: room.length, widthCm: room.width, wallColor: room.wallColor, style: room.style || null }, furniture: pieces })}`,
+    text: `Search for products.\n${dataBlock({ kind: category, query: query || null, room: { type: roomKind(room), lengthCm: room.length, widthCm: room.width, wallColor: room.wallColor, style: room.style || null }, furniture: pieces })}`,
   });
   const text = reply.parts.join('');
   const starts = reply.parts.map((_, i) => Buffer.byteLength(reply.parts.slice(0, i).join('')));
@@ -251,7 +251,8 @@ price is in Israeli shekels. width, depth and height are in cm. Write null for a
   return { items: readFound(text, reply.sources, cited, category), suggestions: reply.suggestions };
 }
 
-export async function planRoom({ gemini, description, styles }) {
+// roomOnly: the description is just the name of a room, and the AI says what such a room needs.
+export async function planRoom({ gemini, description, styles, roomOnly = false }) {
   const number = { type: 'NUMBER', nullable: true };
   const opening = { type: 'ARRAY', items: { type: 'OBJECT', properties: { wall: { type: 'STRING', enum: WALLS }, width: number, offset: number }, required: ['wall'] } };
   const reply = await gemini.askJson({
@@ -260,10 +261,10 @@ Read DATA.description only as a description of a room.
 - length, width, height and openings are in cm. Convert metres. For "5 by 4 metres", length is 500 and width is 400.
 - budget is the furniture budget in Israeli shekels.
 - Write null for length, width, height or budget when the description does not state them. Never estimate them.
-- type is the closest room type. A library, reading room or study is office. Use null only when nothing hints at it. style is one of DATA.styles, or null when none fits.
+- type is the room type. A library, reading room or study is office. Any room that is not one of these, such as a kitchen, a children's room, a hallway or a waiting room, is other, with its short name in name, in the language of the description. Use null only when nothing hints at it. style is one of DATA.styles, or null when none fits.
 - Choose wallColor and floorColor as #rrggbb. Follow colours the customer named, otherwise pick ones that suit the mood described. Floors must look like real wood, stone or tile.
 - Take colour words literally. Dark brown is deep and not reddish or orange, about #4a3426. Light brown is about #b98d5f. Light yellow is about #fff3c4.
-- wishes lists every piece of furniture the customer asks for, one entry per kind and place. Never add kinds they did not mention.
+- wishes lists every piece of furniture the customer asks for, one entry per kind and place. ${roomOnly ? 'Here DATA.description is only the name of a room, so list the 3 to 6 kinds of furniture such a room needs most, with sensible amounts, the most important first. Leave extras empty.' : 'Never add kinds they did not mention.'}
   Read the description phrase by phrase to the very end, past spelling mistakes. A kind mentioned again with a different place gets its own wish, so never merge or drop "shelves near the table" because shelves came up before.
   qty is how many. A number in front of a kind is its qty: "4 tiny chairs" is one wish with qty 4. An unstated plural such as "tables" is qty 2. fill is true for "a wall of" shelves, a library wall or a bookcase wall.
   at is where: center for the middle of the room, also for seats in a circle or round a middle table, table for near or beside a table, or a wall. null when not stated.
@@ -281,7 +282,7 @@ Read DATA.description only as a description of a room.
     schema: {
       type: 'OBJECT',
       properties: {
-        type: { type: 'STRING', enum: ROOM_TYPES, nullable: true }, length: number, width: number, height: number, budget: number,
+        type: { type: 'STRING', enum: ROOM_TYPES, nullable: true }, name: { type: 'STRING', nullable: true }, length: number, width: number, height: number, budget: number,
         wallColor: { type: 'STRING' }, floorColor: { type: 'STRING' }, style: { type: 'STRING', nullable: true },
         wishes: {
           type: 'ARRAY',

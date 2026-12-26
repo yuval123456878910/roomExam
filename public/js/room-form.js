@@ -13,6 +13,7 @@ let open = {}; // which <details> stay open between renders
 export function roomErrors(room) {
   const ok = (v, a, b) => Number.isFinite(v) && v >= a && v <= b;
   const errors = {};
+  if (room.type === 'other' && !room.name.trim()) errors.name = t('badName');
   if (!ok(room.length, 100, 2000)) errors.length = t('badLength');
   if (!ok(room.width, 100, 2000)) errors.width = t('badWidth');
   if (!ok(room.height, 180, 600)) errors.height = t('badHeight');
@@ -130,8 +131,24 @@ export function renderRoomForm(root, { changed, build, describe }) {
       input?.focus();
       return;
     }
+    const name = room.name.trim();
+    // Furniture for a named room comes from the AI, unless the salesperson already said what goes in it.
+    if (state.ai.working && room.type === 'other' && name !== room.suggested && (room.suggested || !room.wishes.length)) {
+      forget();
+      return describe(name, styles.slice(0, 40), true);
+    }
     build();
   };
+  // Furniture the AI suggested for one room does not belong in the next.
+  const forget = () => {
+    if (room.suggested) Object.assign(room, { wishes: [], suggested: '' });
+  };
+  const name = el('input', { id: 'room-name', type: 'text', maxLength: 40, autocomplete: 'off', value: room.name, placeholder: t('roomNameExample'), oninput: (e) => {
+    room.name = e.target.value;
+    name.removeAttribute('aria-invalid');
+    error.textContent = '';
+    update();
+  } });
   root.replaceChildren(
     el('div', { className: 'scroll' }, el('div', { className: 'form' },
       el('form', { className: 'ask', onsubmit: (e) => {
@@ -143,9 +160,12 @@ export function renderRoomForm(root, { changed, build, describe }) {
         words = e.target.value;
       } }), button(t('createRoom'), undefined, { type: 'submit', id: 'create-room', disabled: !state.catalog.length })),
       el('div', { className: 'choices', role: 'group', 'aria-label': t('roomType') }, ROOM_TYPES.map((type) => button(t(type), () => {
+        if (room.type !== type) forget();
         room.type = type;
         redraw();
+        if (type === 'other') $('room-name').focus();
       }, { 'aria-pressed': String(room.type === type) }))),
+      room.type === 'other' ? el('div', {}, el('label', { htmlFor: 'room-name' }, t('roomName')), name) : null,
       number('budget', 100),
       el('label', { className: 'check' }, el('input', { type: 'checkbox', id: 'room-unlimited', checked: Boolean(room.unlimited), onchange: (e) => {
         room.unlimited = e.target.checked;

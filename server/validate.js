@@ -29,6 +29,7 @@ export function readRoom(raw) {
   };
   return {
     type: ROOM_TYPES.includes(raw.type) ? raw.type : fail('room.type'),
+    name: text(raw.name, 40, 'room.name'),
     length,
     width,
     height: num(raw.height, 180, 600, 'room.height'),
