@@ -177,7 +177,7 @@ const FINISH = {
 
 // A wall that wraps round the back and is open at the front, like a tub chair.
 function curveGeometry(w, h, d) {
-  const t = Math.min(w, d) * 0.16;
+  const t = Math.min(w, d) * 0.16; // the same share as in shared/shape.js
   const wall = new THREE.Shape();
   wall.absellipse(0, -d / 2, w / 2, d, 0, Math.PI, false, 0);
   wall.absellipse(0, -d / 2, w / 2 - t, d - t, Math.PI, 0, true, 0);

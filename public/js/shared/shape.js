@@ -13,19 +13,19 @@ const FACES_FRONT = ['sofa', 'armchair', 'chair', 'bed']; // the tall side is th
 const number = (v, min, max, fallback) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback);
 const oneOf = (list, v, fallback) => (list.includes(v) ? v : fallback);
 
-// Positions and sizes are percent of the product's own width (x, w), height (y, h) and depth (z, d).
-// x and z are measured from the middle, y is the part's underside.
-function readPart(raw) {
-  const [w, h, d] = ['w', 'h', 'd'].map((k) => number(raw?.[k], 0.3, 100, null));
+// Everything is in cm. x and z are measured from the middle of the product, y is the part's underside.
+function readPart(raw, size) {
+  const most = { w: size.w * 1.3, h: size.h * 1.3, d: size.d * 1.3 };
+  const [w, h, d] = ['w', 'h', 'd'].map((k) => number(raw?.[k], 0.3, most[k], null));
   if (!FORMS.includes(raw?.form) || !isHex(raw.color) || w === null || h === null || d === null) return null;
   return {
     form: raw.form, w, h, d,
-    x: number(raw.x, -50, 50, 0), y: number(raw.y, 0, 100, 0), z: number(raw.z, -50, 50, 0),
+    x: number(raw.x, -size.w, size.w, 0), y: number(raw.y, 0, size.h, 0), z: number(raw.z, -size.d, size.d, 0),
     color: raw.color.toLowerCase(), material: oneOf(MATERIALS, raw.material, 'fabric'),
-    mirror: oneOf(MIRRORS, raw.mirror, 'none'),
-    count: Math.round(number(raw.count, 1, 16, 1)), step: number(raw.step, -100, 100, 0), along: oneOf(AXES, raw.along, 'x'),
+    mirror: oneOf(MIRRORS, raw.mirror, 'none'), around: Math.round(number(raw.around, 1, 8, 1)),
+    count: Math.round(number(raw.count, 1, 16, 1)), step: number(raw.step, -200, 200, 0), along: oneOf(AXES, raw.along, 'x'),
     axis: oneOf(AXES, raw.axis, 'y'), taper: number(raw.taper, 0.2, 5, 1),
-    tilt: number(raw.tilt, -45, 45, 0), lean: number(raw.lean, -45, 45, 0), turn: number(raw.turn, -90, 90, 0),
+    tilt: number(raw.tilt, -45, 45, 0), splay: number(raw.splay, 0, 40, 0), turn: number(raw.turn, -180, 180, 0),
   };
 }
 
@@ -42,25 +42,33 @@ function reach({ w, h, d, rx, ry, rz }) {
   return m.map((row) => (Math.abs(row[0]) * w + Math.abs(row[1]) * h + Math.abs(row[2]) * d) / 2);
 }
 
-// Repeats and mirrors the parts and converts percent to cm. x, y, z become the middle of each piece.
-function expand(parts, size) {
+// Repeats, mirrors and circles the parts. x, y, z become the middle of each piece.
+function expand(parts) {
   const pieces = [];
+  const add = (p, index, x, y, z, rx, ry) => {
+    const piece = { index, form: p.form, color: p.color, material: p.material, axis: p.axis, taper: p.taper, w: p.w, h: p.h, d: p.d, x, y: y + p.h / 2, z, rx, ry, rz: 0 };
+    if (p.splay) {
+      // The foot stays where it is and the top moves in towards the middle.
+      const inward = (p.h / 2) * Math.tan(rad(p.splay));
+      const far = Math.hypot(x, z) || 1;
+      Object.assign(piece, { h: p.h / Math.cos(rad(p.splay)), x: x - (x / far) * inward, z: z - (z / far) * inward, rx: -rad(p.splay), ry: Math.atan2(x, z) });
+    }
+    const [hx, hy, hz] = reach(piece);
+    pieces.push({ ...piece, box: { x0: piece.x - hx, x1: piece.x + hx, y0: piece.y - hy, y1: piece.y + hy, z0: piece.z - hz, z1: piece.z + hz } });
+  };
   for (const [index, p] of parts.entries()) {
     for (let n = 0; n < p.count; n++) {
       const at = { x: p.x, y: p.y, z: p.z };
       at[p.along] += p.step * n;
-      const flipX = p.mirror.includes('x') && Math.abs(at.x) > 0.5 ? [1, -1] : [1];
-      const flipZ = p.mirror.includes('z') && Math.abs(at.z) > 0.5 ? [1, -1] : [1];
-      for (const sx of flipX) for (const sz of flipZ) {
-        const piece = {
-          index, form: p.form, color: p.color, material: p.material, axis: p.axis, taper: p.taper,
-          w: (p.w * size.w) / 100, h: (p.h * size.h) / 100, d: (p.d * size.d) / 100,
-          x: (sx * at.x * size.w) / 100, y: ((at.y + p.h / 2) * size.h) / 100, z: (sz * at.z * size.d) / 100,
-          rx: rad(-p.tilt * sz), ry: rad(p.turn * sx * sz), rz: rad(-p.lean * sx),
-        };
-        const [hx, hy, hz] = reach(piece);
-        pieces.push({ ...piece, box: { x0: piece.x - hx, x1: piece.x + hx, y0: piece.y - hy, y1: piece.y + hy, z0: piece.z - hz, z1: piece.z + hz } });
+      if (p.around > 1) {
+        for (let k = 0; k < p.around; k++) {
+          const a = (2 * Math.PI * k) / p.around;
+          add(p, index, at.x * Math.cos(a) + at.z * Math.sin(a), at.y, at.z * Math.cos(a) - at.x * Math.sin(a), rad(-p.tilt), rad(p.turn) + a);
+        }
+        continue;
       }
+      for (const sx of p.mirror.includes('x') && Math.abs(at.x) > 0.5 ? [1, -1] : [1])
+        for (const sz of p.mirror.includes('z') && Math.abs(at.z) > 0.5 ? [1, -1] : [1]) add(p, index, sx * at.x, at.y, sz * at.z, rad(-p.tilt * sz), rad(p.turn * sx * sz));
     }
   }
   return pieces;
@@ -72,7 +80,7 @@ const span = (pieces) => pieces.reduce((s, { box: b }) => ({
 
 // The pieces that reach the floor through one another. Anything else would hang in the air.
 function standing(pieces, size) {
-  const gap = Math.max(1.5, Math.max(size.w, size.h, size.d) * 0.025);
+  const gap = Math.max(1, Math.max(size.w, size.h, size.d) * 0.01);
   const floor = Math.min(...pieces.map((p) => p.box.y0));
   const kept = new Set(pieces.filter((p) => p.box.y0 <= floor + gap));
   const touch = (a, b) => AXES.every((k) => a[`${k}0`] <= b[`${k}1`] + gap && b[`${k}0`] <= a[`${k}1`] + gap);
@@ -80,35 +88,89 @@ function standing(pieces, size) {
   return pieces.filter((p) => kept.has(p));
 }
 
-// Returns { parts } or null when the description does not make a believable piece of furniture.
-export function readShape(raw, item) {
-  let parts = (Array.isArray(raw?.parts) ? raw.parts : []).slice(0, MAX_PARTS).map(readPart).filter(Boolean);
-  const all = expand(parts, item);
-  if (all.length < 2 || all.length > MAX_PIECES) return null;
-  const kept = standing(all, item);
-  if (kept.length < 2 || kept.length < all.length * 0.7) return null;
-  // Parts are kept or dropped whole, so what is stored is what is built.
-  const loose = new Set(all.filter((p) => !kept.includes(p)).map((p) => p.index));
-  parts = parts.filter((_, n) => !loose.has(n));
-  const pieces = expand(parts, item);
-  if (pieces.length < 2) return null;
-  // Far too small in one direction means the AI misread the measurements.
+// Highest solid point above (x, z), both given as a share of the size from the middle, and from the floor as a share of the height.
+function heightAt(pieces, s, x, z) {
+  const px = (s.x0 + s.x1) / 2 + x * (s.x1 - s.x0);
+  const pz = (s.z0 + s.z1) / 2 + z * (s.z1 - s.z0);
+  const top = pieces.filter((p) => {
+    const { x0, x1, z0, z1 } = p.box;
+    if (px < x0 || px > x1 || pz < z0 || pz > z1) return false;
+    if (p.form === 'curve') { // hollow in the middle
+      const wall = Math.min(p.w, p.d) * 0.16;
+      return ((px - p.x) / (p.w / 2 - wall)) ** 2 + ((pz - z1) / (p.d - wall)) ** 2 >= 1;
+    }
+    return p.form !== 'cylinder' || p.axis !== 'y' || ((px - p.x) / ((x1 - x0) / 2)) ** 2 + ((pz - p.z) / ((z1 - z0) / 2)) ** 2 <= 1;
+  }).reduce((n, p) => Math.max(n, p.box.y1), s.y0);
+  return (top - s.y0) / (s.y1 - s.y0);
+}
+
+// What a person would notice at once: a sofa without a back, a shelf unit without shelves.
+function faults(pieces, item) {
   const s = span(pieces);
-  if (s.x1 - s.x0 < item.w * 0.6 || s.y1 - s.y0 < item.h * 0.6 || s.z1 - s.z0 < item.d * 0.6) return null;
+  const out = [];
+  const real = [s.x1 - s.x0, s.y1 - s.y0, s.z1 - s.z0];
+  const want = [item.w, item.h, item.d];
+  if (real.some((v, n) => v < want[n] * 0.8 || v > want[n] * 1.2)) out.push(`together the parts measure ${real.map(Math.round).join(' x ')} cm (w x h x d) instead of ${want.map(Math.round).join(' x ')}`);
+  const at = (x, z) => heightAt(pieces, s, x, z);
+  const kind = item.category;
+  if (['sofa', 'armchair', 'chair'].includes(kind)) {
+    const seat = at(0.04, 0.12);
+    if (seat < 0.2) out.push('there is no seat in the middle');
+    if (seat > 0.78) out.push('the seat is as high as the back, so there is nothing to lean on: put the seat top at about 45 cm or lower');
+    const back = Math.max(...[-0.49, -0.44, -0.38, -0.32, -0.25].flatMap((z) => [-0.3, -0.15, 0, 0.15, 0.3].map((x) => at(x, z))));
+    if (back < Math.min(0.85, seat + 0.15)) out.push('there is no back at the rear (negative z) that rises above the seat to the full height');
+  }
+  if (kind === 'bed' && at(0.04, 0.1) < 0.15) out.push('there is no mattress in the middle');
+  if (kind === 'table') {
+    const grid = [-0.4, -0.2, 0, 0.2, 0.4].flatMap((x) => [-0.4, -0.2, 0, 0.2, 0.4].map((z) => at(x, z) > 0.88));
+    if (grid.filter(Boolean).length < 13) out.push('the table top does not cover the table at its full height');
+  }
+  if (kind === 'shelf') {
+    const boards = pieces.filter((p) => p.w >= item.w * 0.55 && p.h <= Math.max(6, item.h * 0.05) && p.d >= item.d * 0.4);
+    const levels = new Set(boards.map((p) => Math.round(p.y / Math.max(6, item.h * 0.08))));
+    if (levels.size < (item.h > 70 ? 3 : 2)) out.push('there are too few horizontal shelf boards at different heights: use count with along y and a step');
+  }
+  if (kind === 'cabinet') {
+    const body = pieces.find((p) => p.w > item.w * 0.85 && p.h > item.h * 0.6 && p.d > item.d * 0.8);
+    if (body && !pieces.some((p) => p !== body && p.box.z1 > body.box.z1 + 0.2 && p.h > item.h * 0.08)) out.push('the doors or drawer fronts are hidden inside the body: make the body 2 cm less deep and put the fronts ahead of it, or build open compartments from boards');
+  }
+  if (kind === 'lamp' && !pieces.some((p) => p.material === 'light')) out.push('no part has the material light');
+  return out;
+}
+
+// Returns { shape, faults }. shape is null unless the parts make a believable piece of furniture.
+export function checkShape(raw, item) {
+  const no = (...why) => ({ shape: null, faults: why });
+  let parts = (Array.isArray(raw?.parts) ? raw.parts : []).slice(0, MAX_PARTS).map((p) => readPart(p, item)).filter(Boolean);
+  const all = expand(parts);
+  if (all.length < 2) return no('there are fewer than two readable parts');
+  if (all.length > MAX_PIECES) return no('there are too many parts');
+  const kept = new Set(standing(all, item));
+  // Parts are kept or dropped whole, so what is stored is what is built.
+  const loose = new Set(all.filter((p) => !kept.has(p)).map((p) => p.index));
+  if (all.filter((p) => loose.has(p.index)).length > all.length * 0.2) return no(`parts number ${[...loose].map((n) => n + 1).join(', ')} hang in the air: move them until they touch their neighbours`);
+  parts = parts.filter((_, n) => !loose.has(n));
+  let pieces = expand(parts);
+  if (pieces.length < 2) return no('there are fewer than two connected parts');
 
   if (FACES_FRONT.includes(item.category)) {
+    const s = span(pieces);
     const high = pieces.filter((p) => p.y > s.y0 + (s.y1 - s.y0) * 0.6);
     const weight = high.reduce((n, p) => n + p.w * p.h * p.d, 0);
-    const lean = high.reduce((n, p) => n + p.z * p.w * p.h * p.d, 0) / (weight || 1);
     // Drawn back to front: turn it half way round.
-    if (lean > item.d * 0.1) parts = parts.map((p) => ({ ...p, x: -p.x, z: -p.z, tilt: -p.tilt, lean: -p.lean, step: p.along === 'y' ? p.step : -p.step, back: !p.back }));
+    if (high.reduce((n, p) => n + p.z * p.w * p.h * p.d, 0) / (weight || 1) > item.d * 0.1) {
+      parts = parts.map((p) => ({ ...p, x: -p.x, z: -p.z, step: p.along === 'y' ? p.step : -p.step, turn: p.turn > 0 ? p.turn - 180 : p.turn + 180 }));
+      pieces = expand(parts);
+    }
   }
-  return { parts: parts.map(({ back, ...p }) => (p.form === 'curve' && back ? { ...p, turn: 180 } : p)) };
+  const wrong = faults(pieces, item);
+  return wrong.length ? no(...wrong) : { shape: { parts }, faults: [] };
 }
+export const readShape = (raw, item) => checkShape(raw, item).shape;
 
 // Pieces in cm, plus the scale and shift that make the whole exactly item.w x item.d x item.h.
 export function solveShape(shape, item) {
-  const pieces = expand(shape.parts, item);
+  const pieces = expand(shape.parts);
   const s = span(pieces);
   const scale = { x: item.w / (s.x1 - s.x0), y: item.h / (s.y1 - s.y0), z: item.d / (s.z1 - s.z0) };
   return { pieces, scale, shift: { x: (-(s.x0 + s.x1) / 2) * scale.x, y: -s.y0 * scale.y, z: (-(s.z0 + s.z1) / 2) * scale.z } };

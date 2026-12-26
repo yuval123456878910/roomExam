@@ -2,7 +2,7 @@ import { CATEGORIES, ROOM_TYPES, WALLS } from '../public/js/shared/domain.js';
 import { readPlan } from '../public/js/shared/describe.js';
 import { checkColors } from '../public/js/shared/colors.js';
 import { linkShop, readFound } from '../public/js/shared/online.js';
-import { AXES, FORMS, MATERIALS, MIRRORS, readShape } from '../public/js/shared/shape.js';
+import { AXES, FORMS, MATERIALS, MIRRORS, checkShape } from '../public/js/shared/shape.js';
 import { PLACES } from '../public/js/shared/wishes.js';
 import { roleOf } from '../public/js/shared/layout.js';
 import { checkSet, cheapestAsSet, fillWithRules, outline, prepare, tierCap } from '../public/js/shared/planner.js';
@@ -163,31 +163,40 @@ Write null for anything the page does not state. Never estimate. ${LOOK_RULE}`,
 
 const SHAPE_SYSTEM = `You describe one piece of furniture as a list of simple solid parts, so a program can build it in 3D. ${DATA_RULE}
 Follow the photo when there is one. Otherwise follow DATA.look and the name, and fill in what is usual for this kind of furniture.
-Axes: x runs left to right, y up, z back to front. The front of the furniture, where a person sits or opens it, faces +z. The back is at -z.
-All positions and sizes are percent of the product's own size: x and w of its width, y and h of its height, z and d of its depth.
-- x and z are the middle of the part, from -50 to 50. y is the part's underside, from 0 (floor) to 100. A part from the floor to the top has y 0 and h 100.
-- The parts together must reach from -50 to 50 in x and z, and from 0 to 100 in y.
-- Every part must touch another part or the floor. Nothing floats. Work out the real cm from DATA.size first, so that legs are 2 to 6 cm thick and boards 2 to 4 cm.
+All numbers are real cm. DATA.size gives the whole product.
+Axes: x runs left to right, y up, z back to front. The front, where a person sits down or opens it, faces +z. The back is at negative z.
+x and z are the middle of the part, measured from the middle of the product. y is the part's underside, 0 on the floor. w, h, d are the part's size along x, y, z.
+The parts together must fill the whole width, height and depth. Every part must touch another part or the floor: work out where each part starts and ends.
 form:
 - box: boards, frames, square legs, doors, drawer fronts.
-- cushion: a box with soft, round edges, for seats, back pillows, padded arms and mattresses.
-- cylinder: round legs, poles, round table tops, rolls, lamp shades. axis is the direction of its length. taper is top width divided by bottom width: 1.6 for a leg that gets thinner towards the floor, 0.6 for a lamp shade that is narrower at the top.
+- cushion: a box with soft, round edges, for seats, backs, pillows, padded arms and mattresses.
+- cylinder: round legs, poles, round table tops, rolled arms, lamp shades. axis is the direction of its length, z for a rolled arm. taper is top width divided by bottom width: 1.6 for a leg that gets thinner towards the floor, 0.7 for a lamp shade that is narrower at the top.
 - ball: knobs, feet, globes.
-- curve: a wall that wraps round the back and sides in a half ellipse and is open at the front, for tub and barrel chairs.
-Save parts:
-- mirror x copies a part to the other side left to right, z copies front to back, xz makes four, as for legs. Give x and z of one leg only.
-- count repeats a part, moved by step percent along x, y or z each time, for slats, shelves, drawers and seat cushions.
-tilt leans the top towards the back in degrees, lean leans the top to the right, turn turns it around y. Use them for reclined backs and splayed legs.
-Use 6 to 22 parts and show what makes this product different from others of its kind: the number of cushions, the leg shape, open shelves or doors, handles, seams between drawers. Set drawer and door fronts slightly forward of the body.
-color is #rrggbb, the true colour of that part. Give feet, handles and cushions their own colour when they differ. material light is only for lamp shades and bulbs.`;
+- curve: an upright wall that wraps round the back and both sides in a half ellipse and is open at the front, for tub and barrel chairs. Put a round seat inside it.
+Copies:
+- mirror x copies a part to the other side, z copies front to back, xz makes four, as for legs. Give x and z of one only.
+- around makes copies in a circle round the middle: 3 for tripod legs, 5 for a star base.
+- count repeats a part, moved by step cm along x, y or z each time. Shelves: count 5, along y. Seat cushions and slats: along x, with x of the first one.
+tilt leans the top towards the back in degrees, for reclined backs. splay is for legs whose foot stands further out than the top: x and z are then the place of the foot.
+Seats: legs, a base, seat cushions with their top at 40 to 47 cm, a back at the rear up to the full height, and arms that are lower than the back unless the look says otherwise.
+Open shelves are separate boards 2 to 3 cm thick between sides or posts at x of plus and minus half the width, never one solid block. Doors and drawer fronts stand 1 to 2 cm ahead of the body, with a gap of 0.5 cm between them, and handles ahead of those.
+Use 5 to 22 parts and show what makes this product different from others of its kind. color is #rrggbb, the true colour of that part. material light is only for lamp shades and bulbs, and every lamp has one.
+First write in plan, in a few short lines, the heights and depths where each group of parts begins and ends. Then give the parts.
+Example, a two-seat sofa of 160 x 90 x 80 (w x d x h): {"plan": "legs 0-12, base 12-28, seat 28-45, back z -45 to -23 up to 80, arms 18 wide up to 60", "parts": [
+{"form":"cylinder","x":72,"y":0,"z":37,"w":4,"h":12,"d":4,"taper":1.5,"mirror":"xz","color":"#4a3426","material":"wood"},
+{"form":"box","x":0,"y":12,"z":0,"w":160,"h":16,"d":90,"color":"#8a8f94","material":"fabric"},
+{"form":"cushion","x":0,"y":28,"z":-34,"w":124,"h":52,"d":22,"color":"#8a8f94","material":"fabric"},
+{"form":"cushion","x":71,"y":28,"z":0,"w":18,"h":32,"d":90,"mirror":"x","color":"#8a8f94","material":"fabric"},
+{"form":"cushion","x":31,"y":28,"z":11,"w":61,"h":17,"d":68,"mirror":"x","color":"#989da2","material":"fabric"}]}`;
 
-export async function describeShape({ gemini, item, photo }) {
+export async function describeShape({ gemini, item, photo, log = console.warn }) {
   const number = { type: 'NUMBER' };
   const pick = (list) => ({ type: 'STRING', enum: list });
   const data = { kind: item.category, name: item.name, size: { widthCm: item.w, depthCm: item.d, heightCm: item.h }, color: item.color || null, style: item.style || null, look: item.look || null };
   let feedback = '';
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
     const reply = await gemini.askJson({
+      careful: true,
       system: SHAPE_SYSTEM,
       parts: [
         { text: `Describe the parts of this product.\n${dataBlock(data)}${feedback}` },
@@ -196,24 +205,27 @@ export async function describeShape({ gemini, item, photo }) {
       schema: {
         type: 'OBJECT',
         properties: {
+          plan: { type: 'STRING' },
           parts: {
             type: 'ARRAY',
             items: {
               type: 'OBJECT',
               properties: {
                 form: pick(FORMS), x: number, y: number, z: number, w: number, h: number, d: number, color: { type: 'STRING' }, material: pick(MATERIALS),
-                mirror: pick(MIRRORS), count: { type: 'INTEGER' }, step: number, along: pick(AXES), axis: pick(AXES), taper: number, tilt: number, lean: number, turn: number,
+                mirror: pick(MIRRORS), around: { type: 'INTEGER' }, count: { type: 'INTEGER' }, step: number, along: pick(AXES), axis: pick(AXES), taper: number, tilt: number, splay: number, turn: number,
               },
               required: ['form', 'x', 'y', 'z', 'w', 'h', 'd', 'color', 'material'],
             },
           },
         },
-        required: ['parts'],
+        required: ['plan', 'parts'],
+        propertyOrdering: ['plan', 'parts'],
       },
     });
-    const shape = readShape(reply, item);
+    const { shape, faults } = checkShape(reply, item);
     if (shape) return { shape };
-    feedback = '\nYour last list was refused: parts floated, or together they did not fill the whole width, depth and height. Check every part and send the full list again.';
+    log(`AI shape for a ${item.category} refused: ${faults.join('; ')}`);
+    feedback = `\nYour last list was refused. ${faults.join('. ')}. Send the full corrected list.\n${dataBlock(reply?.parts?.slice?.(0, 30) ?? [])}`;
   }
   return { shape: null };
 }

@@ -257,12 +257,13 @@ test('a pasted link is opened by Google, and a page it could not open gives noth
   assert.equal((await web('/api/online', { ...ask, link: 'https://localhost/' })).status, 400);
 });
 
-test('a product shape is checked, asked for again once, and never made up', async () => {
+test('a product shape is checked, asked for again with its faults, and never made up', async () => {
   const item = { name: 'Oak table', category: 'table', w: 120, d: 70, h: 45, color: 'oak', style: '', look: '' };
-  const good = { parts: [{ form: 'box', x: 0, y: 90, z: 0, w: 100, h: 10, d: 100, color: '#c2a27e', material: 'wood' }, { form: 'cylinder', x: 44, y: 0, z: 42, w: 5, h: 90, d: 8, color: '#c2a27e', material: 'wood', mirror: 'xz' }] };
+  const good = { parts: [{ form: 'box', x: 0, y: 41, z: 0, w: 120, h: 4, d: 70, color: '#c2a27e', material: 'wood' }, { form: 'cylinder', x: 55, y: 0, z: 30, w: 5, h: 41, d: 5, color: '#c2a27e', material: 'wood', mirror: 'xz' }] };
   replies = [say({ parts: [] }), say(good)];
   assert.equal((await web('/api/shape', { item })).json.shape.parts.length, 2);
-  replies = [say({ parts: [] }), say({ parts: [] })];
+  assert.match(calls.at(-1).init.body, /refused/);
+  replies = [say({ parts: [] }), say({ parts: [] }), say({ parts: [] })];
   assert.equal((await web('/api/shape', { item })).json.shape, null);
   assert.equal((await web('/api/shape', { item: { ...item, w: 0 } })).status, 400);
   assert.equal((await web('/api/shape', { item, images: [{ id: 'photo', mime: 'image/jpeg', data: 'https://x' }] })).status, 400);

@@ -40,10 +40,11 @@ const limitName = (data) => {
 };
 
 // Long thinking makes a customer wait and adds little to these short tasks.
-export function lightThinking(model) {
+// `careful` is for work that needs measuring.
+export function lightThinking(model, careful = false) {
   const version = Number(model.match(/^gemini-(\d+(?:\.\d+)?)/)?.[1]);
-  if (version >= 3) return { thinkingConfig: { thinkingLevel: 'low' } };
-  if (/^gemini-2\.5-flash/.test(model)) return { thinkingConfig: { thinkingBudget: 512 } };
+  if (version >= 3) return { thinkingConfig: { thinkingLevel: careful ? 'medium' : 'low' } };
+  if (/^gemini-2\.5-flash/.test(model)) return { thinkingConfig: { thinkingBudget: careful ? 2048 : 512 } };
   return {};
 }
 
@@ -115,7 +116,7 @@ export function createGemini({ apiKey, model, fetchImpl = fetch, log = console.w
 
   // Asks models in order and returns the first good answer. The next model starts when one fails,
   // or alongside it after `patience`. The whole wait stays under `total`.
-  async function firstAnswer(task, body, { tries, each, total, patience = Infinity, giveUp }, read) {
+  async function firstAnswer(task, body, { tries, each, total, patience = Infinity, giveUp, careful }, read) {
     const names = modelOrder(await modelList(), (n) => rests.get(task + n) > now()).slice(0, tries);
     const end = now() + total;
     const cancel = new AbortController();
@@ -135,7 +136,7 @@ export function createGemini({ apiKey, model, fetchImpl = fetch, log = console.w
           const started = now();
           running.set(name, started);
           if (patience < Infinity) timer = setTimeout(next, patience);
-          const generationConfig = { ...body.generationConfig, ...lightThinking(name) };
+          const generationConfig = { ...body.generationConfig, ...lightThinking(name, careful) };
           call(`/models/${encodeURIComponent(name)}:generateContent`, { ...body, generationConfig }, Math.min(each, end - started), cancel.signal)
             .then(read)
             .then((answer) => {
@@ -198,14 +199,14 @@ export function createGemini({ apiKey, model, fetchImpl = fetch, log = console.w
     },
 
     // Returns parsed JSON that follows the schema's shape. Callers still validate the content.
-    async askJson({ system, parts, schema }) {
+    async askJson({ system, parts, schema, careful = false }) {
       if (!key) throw new GeminiError('no_key');
       const body = {
         systemInstruction: { parts: [{ text: system }] },
         contents: [{ role: 'user', parts }],
         generationConfig: { responseMimeType: 'application/json', responseSchema: schema },
       };
-      return firstAnswer('json', body, { tries: 7, each: 30_000, total: 50_000, patience, giveUp: ['bad_key', 'unreachable', 'bad_reply'] }, (data) => {
+      return firstAnswer(careful ? 'careful' : 'json', body, { tries: 7, each: 30_000, total: 50_000, patience: careful ? patience * 3 : patience, careful, giveUp: ['bad_key', 'unreachable', 'bad_reply'] }, (data) => {
         const text = (data.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
         try {
           return JSON.parse(text);
