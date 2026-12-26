@@ -7,6 +7,7 @@ import { CATEGORIES, ROOM_TYPES, WALLS, isolate } from './shared/domain.js';
 import { wallLength } from './shared/layout.js';
 
 let words = ''; // the room as the salesperson described it
+let asked = ''; // the last text that was sent to the AI
 let open = {}; // which <details> stay open between renders
 
 export function roomErrors(room) {
@@ -112,7 +113,13 @@ export function renderRoomForm(root, { changed, build, describe }) {
   } }, el('summary', {}, title), content);
 
   const keep = root.querySelector('.scroll')?.scrollTop || 0;
+  const ask = () => {
+    asked = words.trim();
+    describe(asked, styles.slice(0, 40));
+  };
   const submit = () => {
+    // Text that was typed but not read yet comes first, or the room would be the one from before.
+    if (state.ai.working && words.trim() && words.trim() !== asked) return ask();
     const errors = roomErrors(room);
     const first = Object.keys(errors)[0];
     if (first) {
@@ -129,7 +136,7 @@ export function renderRoomForm(root, { changed, build, describe }) {
     el('div', { className: 'scroll' }, el('div', { className: 'form' },
       el('form', { className: 'ask', onsubmit: (e) => {
         e.preventDefault();
-        if (words.trim()) describe(words.trim(), styles.slice(0, 40));
+        if (words.trim()) ask();
         else $('room-words').focus();
       } }, el('label', { htmlFor: 'room-words' }, t('describeRoom')),
       textBox({ id: 'room-words', rows: 3, maxLength: 600, value: words, placeholder: t('describeExample'), oninput: (e) => {
