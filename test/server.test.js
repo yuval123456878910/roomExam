@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createApp } from '../server/app.js';
-import { createGemini, rankFlashModels } from '../server/gemini.js';
+import { createGemini, lightThinking, rankFlashModels } from '../server/gemini.js';
 import { buildCatalog, guessMapping } from '../public/js/shared/domain.js';
 import { checkSet, demoSet, prepare, tierCap } from '../public/js/shared/planner.js';
 import { checkColors, suggestColors } from '../public/js/shared/colors.js';
@@ -218,7 +218,7 @@ test('online products keep only stated values and links that Google returned', a
   assert.match(res.json.suggestions, /chips/);
   const sent = JSON.parse(calls.at(-1).init.body);
   assert.deepEqual(sent.tools, [{ googleSearch: {} }]);
-  assert.equal(sent.generationConfig, undefined);
+  assert.equal(sent.generationConfig.responseMimeType, undefined);
 });
 
 test('an online product takes the source Google tied to its line, counted in bytes', async () => {
@@ -252,4 +252,20 @@ test('colour suggestions without the AI skip the current wall', () => {
   const ideas = suggestColors({ wallColor: '#e9e2d6' }, inStock.slice(0, 5));
   assert.equal(checkColors(ideas).length, 3);
   assert.ok(ideas.every((i) => i.wall !== '#e9e2d6'));
+});
+
+test('a model that stalls is skipped for the next one', async () => {
+  const slow = () => Object.assign(new Error('x'), { name: 'TimeoutError' });
+  let n = 0;
+  const visitor = await start({ GEMINI_API_KEY: KEY }, async (url, init) => {
+    if (!init.body) return reply(200, MODELS);
+    n += 1;
+    if (n === 1) throw slow();
+    return say(goodAll());
+  });
+  const res = await visitor('/api/sets', { room, items: inStock });
+  assert.equal(n, 2);
+  assert.ok(Object.values(res.json.sets).every((s) => s.source === 'ai'));
+  assert.deepEqual(lightThinking('gemini-3.6-flash'), { thinkingConfig: { thinkingLevel: 'low' } });
+  assert.deepEqual(lightThinking('gemini-2.0-flash'), {});
 });
