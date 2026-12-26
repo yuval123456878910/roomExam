@@ -57,6 +57,8 @@ A table up to 62 cm high counts as a coffee table. A higher one counts as a dini
 
 ## How sets are chosen
 
+**Unlimited supply** in the room form ignores the stock column, for shops that can order more. A set can then hold up to 24 of any item, and a line that needs more than the shop has shows how many are in stock.
+
 Code removes items that are out of stock, too large or over budget. Gemini then sees only what is left and judges colour, style and what goes together. Code checks every reply: products exist, stock covers the quantity, the total is within 75%, 90% or 100% of the budget, the room's essentials are there, and everything fits on the floor. One failed check gets one retry with the error. After that the Demo mode rules build the set.
 
 Essentials: living room, sofa and coffee table. Bedroom, bed and cabinet. Dining room, table and two chairs. Office, desk and chair.

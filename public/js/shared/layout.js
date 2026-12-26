@@ -411,6 +411,7 @@ function wishStarts(room, units, bounds, doors) {
           placed.push(p);
           score += (60 * u.item.w) / len - windowPenalty(room, wall, u.item, t - u.item.w / 2) / 3;
         }
+        score -= (row.length - placed.length) * 40; // a wall that holds the whole row comes first
         score += (row[0].wall === wall ? 80 : 0) + { back: 6, left: 5, right: 0, front: -10 }[wall] - Math.abs(align) * 2;
       }
       for (const rot of middle.length ? [0, 90, 270, 180] : [0]) {

@@ -36,6 +36,7 @@ export function readRoom(raw) {
     floorColor: raw.floorColor === undefined ? DEFAULT_FLOOR : isHex(raw.floorColor) ? raw.floorColor.toLowerCase() : fail('room.floorColor'),
     budget: int(raw.budget, 100, 1_000_000_000, 'room.budget'),
     style: text(raw.style, 40, 'room.style'),
+    unlimited: raw.unlimited === true,
     words: text(raw.words, 600, 'room.words'),
     wishes: readWishes(list(raw.wishes, 10, 'room.wishes')),
     doors: list(raw.doors, 4, 'room.doors').map((o) => opening(o, 'room.doors')),

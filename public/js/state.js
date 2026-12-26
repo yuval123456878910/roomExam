@@ -7,7 +7,7 @@ export const state = {
   online: [], // items the salesperson picked from an online search
   room: {
     type: 'living', length: 500, width: 400, height: 270, wallColor: '#e9e2d6', floorColor: DEFAULT_FLOOR, budget: 1500000, style: '',
-    doors: [{ wall: 'front', offset: 10, width: 90 }], windows: [], wishes: [], words: '', must: { categories: [], ids: [] },
+    doors: [{ wall: 'front', offset: 10, width: 90 }], windows: [], wishes: [], words: '', unlimited: false, must: { categories: [], ids: [] },
   },
   sets: null, // { value|balanced|premium: { lines, source, placements, tight } }
   problem: null, // null | 'missing' | 'space' | 'budget'
@@ -39,6 +39,7 @@ export function loadState() {
     if (saved.sets) for (const s of Object.values(saved.sets)) s.placements = s.placements.filter((p) => byId.has(p.id)).map((p) => ({ uid: p.uid, item: byId.get(p.id), x: p.x, z: p.z, rot: p.rot }));
     saved.room.floorColor ||= DEFAULT_FLOOR;
     saved.room.wishes ||= [];
+    saved.notices = (saved.notices || []).filter((n) => n.key !== 'shortWishes'); // from an earlier version
     Object.assign(state, saved);
   } catch { /* nothing usable saved */ }
 }

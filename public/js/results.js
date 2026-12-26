@@ -8,7 +8,7 @@ import { CATEGORIES, formatMoney, formatSize } from './shared/domain.js';
 import { TIERS, tierCap, totalOf } from './shared/planner.js';
 import { clampToRoom, findProblems, fitsRoom, footprint, pairCollides, placeOne, roleOf } from './shared/layout.js';
 
-let hooks; // { viewer(), refresh(), editRoom(), editColors() }
+let hooks; // { viewer(), refresh(), editRoom(), editColors(), goUnlimited() }
 export const setHooks = (h) => {
   hooks = h;
 };
@@ -39,9 +39,11 @@ function putUnit(set, item) {
   return unit.uid;
 }
 
+const most = (item) => maxQty(item, state.room.unlimited);
+
 function addUnit(set, item) {
   const line = set.lines.find((l) => l.id === item.id);
-  if ((line?.qty || 0) >= maxQty(item)) return false;
+  if ((line?.qty || 0) >= most(item)) return false;
   if (line) line.qty += 1;
   else set.lines.push({ id: item.id, qty: 1, reason: null });
   state.selected = putUnit(set, item);
@@ -108,7 +110,7 @@ function rotateUnit(set, uid) {
 
 /* ---------- swap and add dialogs ---------- */
 
-const usable = (item) => item.stock > 0 && item.category && fitsRoom(item, state.room);
+const usable = (item) => most(item) > 0 && item.category && fitsRoom(item, state.room);
 
 function optionList(items, label, choose, note) {
   if (!items.length) return el('p', {}, note);
@@ -124,7 +126,7 @@ function openSwap(set, id) {
   const current = itemsById().get(id);
   const taken = (i) => set.lines.find((l) => l.id === i.id)?.qty || 0;
   const options = state.catalog
-    .filter((i) => i.id !== id && i.category === current.category && usable(i) && i.stock - taken(i) >= line.qty)
+    .filter((i) => i.id !== id && i.category === current.category && usable(i) && most(i) - taken(i) >= line.qty)
     .sort((a, b) => Number(roleOf(b) === roleOf(current)) - Number(roleOf(a) === roleOf(current)) || Math.abs(a.price - current.price) - Math.abs(b.price - current.price));
   const swap = (item) => {
     close();
@@ -134,12 +136,18 @@ function openSwap(set, id) {
   const close = openDialog(t('swapTitle', { name: current.name }), el('div', {}, online, optionList(options, t('pick'), swap, t('noSwap'))));
 }
 
+function findOnline(set, category) {
+  openOnline({ category, items: setItems(set), label: t('add'), choose: (item) => {
+    if (addUnit(set, item) && !findProblems(state.room, set.placements).size) toast(t('added', { name: item.name }));
+  } });
+}
+
 function openAdd(set) {
   const box = el('div');
   const select = el('select', { 'aria-label': t('category'), onchange: () => fill() }, el('option', { value: '' }, t('allCategories')), CATEGORIES.map((c) => el('option', { value: c }, t(c))));
   const fill = () => {
     const items = state.catalog
-      .filter((i) => usable(i) && (!select.value || i.category === select.value) && i.stock > (set.lines.find((l) => l.id === i.id)?.qty || 0))
+      .filter((i) => usable(i) && (!select.value || i.category === select.value) && most(i) > (set.lines.find((l) => l.id === i.id)?.qty || 0))
       .sort((a, b) => a.price - b.price);
     box.replaceChildren(optionList(items, t('add'), add, t('noItems')));
   };
@@ -221,7 +229,8 @@ export function renderResults(root) {
   const set = activeSet();
   const byId = itemsById();
   const head = el('div', { className: 'panel-head' }, el('h2', {}, t(state.room.type)), set ? button(t('roomColors'), hooks.editColors, { className: 'quiet', id: 'room-colors' }) : null, button(t('editRoom'), hooks.editRoom, { className: 'quiet', id: 'edit-room' }));
-  const notices = state.notices.length ? [el('div', { className: 'note' }, state.notices.map((n) => el('p', {}, noticeText(n))))] : [];
+  const notices = state.notices.length ? [el('div', { className: 'note' }, state.notices.map((n) => el('div', {}, el('p', {}, noticeText(n)), n.find && set ? button(t('findMore', { kind: t(n.find) }), () => findOnline(set, n.find), { className: 'quiet', 'data-find': n.find }) : null,
+    n.find && !state.room.unlimited ? button(t('useUnlimited'), hooks.goUnlimited, { className: 'quiet', 'data-unlimited': n.find }) : null)))] : [];
 
   if (!set) {
     root.replaceChildren(head, el('div', { className: 'scroll' }, el('p', { className: 'note bad', role: 'alert' }, state.problem === 'missing' ? t('missingKinds', { kinds: state.missing.map((r) => t(r)).join(', ') }) : t('noSpace')), ...notices));
@@ -268,12 +277,13 @@ export function renderResults(root) {
       el('div', { className: 'meta' }, el('span', {}, formatSize(i)), el('strong', {}, formatMoney(i.price * l.qty))),
       l.reason ? el('p', { className: 'reason' }, l.reason[document.documentElement.lang] || l.reason.he || l.reason.en) : null,
       i.online ? shopLink(i) : null,
+      !i.online && l.qty > i.stock ? el('p', { className: 'reason' }, t('inStock', { have: String(i.stock) })) : null,
       bad ? el('p', { className: 'problem' }, t(PROBLEM_TEXT[bad])) : null,
       el('div', { className: 'controls' },
         el('div', { className: 'step' },
           button('−', () => removeUnit(set, units.at(-1).uid), { 'aria-label': `${t('less')} ${i.name}`, disabled: l.qty <= 1 }),
           el('output', {}, String(l.qty)),
-          button('+', () => addUnit(set, i), { 'aria-label': `${t('more')} ${i.name}`, disabled: l.qty >= maxQty(i) })),
+          button('+', () => addUnit(set, i), { 'aria-label': `${t('more')} ${i.name}`, disabled: l.qty >= most(i) })),
         button(t('swap'), () => openSwap(set, l.id), { 'data-swap': l.id }),
         button(t('remove'), () => removeLine(set, l.id), { className: 'quiet' })));
   };

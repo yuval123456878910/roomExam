@@ -2,6 +2,7 @@
 // Nothing here trusts an AI reply: every set goes through checkSet().
 
 import { CATEGORIES, harmony, hexToHsl, resolveColor, styleKey, styleMatch } from './domain.js';
+import { maxQty } from './online.js';
 import { readWishes, resolveWishes, wishRole } from './wishes.js';
 import { canHost, fitsRoom, isTableLamp, layoutRoom, roleOf, toUnits } from './layout.js';
 
@@ -43,7 +44,8 @@ export function mergeLines(lines) {
 export function prepare(room, catalog) {
   const excluded = { stock: [], size: [], budget: [], category: [] };
   const physical = []; // in stock and fits, whatever it costs
-  for (const item of catalog) {
+  for (const listed of catalog) {
+    const item = room.unlimited ? { ...listed, stock: maxQty(listed, true) } : listed;
     if (!CATEGORIES.includes(item.category)) excluded.category.push(item.id);
     else if (item.stock < 1) excluded.stock.push(item.id);
     else if (!fitsRoom(item, room)) excluded.size.push(item.id);

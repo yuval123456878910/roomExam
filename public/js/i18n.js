@@ -47,7 +47,8 @@ const he = {
   onlineDown: 'החיפוש באינטרנט לא זמין כרגע. ייתכן שמפתח Gemini לא כולל חיפוש Google, או שהמכסה נגמרה. אפשר להדביק קישור למוצר במקום.', onlineLimit: 'הגעתם למגבלת החיפושים. נסו שוב מאוחר יותר.',
   checkPage: 'ה-AI קרא את הפרטים, והוא יכול לטעות. בדקו מחיר, מידות ומלאי באתר החנות:', itemPrice: 'מחיר (₪)', depth: 'עומק (ס״מ)', itemNeeds: 'צריך למלא מחיר ומידות בס״מ.', itemTooBig: 'הפריט לא נכנס לחדר.',
   unsaidBoth: 'לא ציינתם מידות ותקציב, ולכן השתמשנו במה שבטופס: {size} ס״מ, {budget}.',
-  fullWall: 'קיר שלם', inMiddle: 'באמצע החדר', nearTable: 'ליד השולחן', seat: 'כיסא', shortWishes: 'אין מספיק במלאי או בתקציב בשביל כל מה שביקשתם: {kinds}.',
+  unlimited: 'מלאי ללא הגבלה', useUnlimited: 'בנייה עם מלאי ללא הגבלה', inStock: 'במלאי: {have}',
+  fullWall: 'קיר שלם', inMiddle: 'באמצע החדר', nearTable: 'ליד השולחן', seat: 'כיסא', short_none: 'אין בקטלוג פריט במלאי שנכנס לחדר מסוג {kind}.', short_stock: 'ביקשתם יותר פריטים מסוג {kind} ממה שיש במלאי. במלאי: {have}.', short_budget: 'התקציב לא מספיק לכל הפריטים שביקשתם מסוג {kind}.', findMore: 'חיפוש {kind} באינטרנט',
   describeRoom: 'תארו את החדר וה-AI ייצור אותו', describeExample: 'למשל: סלון 5 על 4 מטר, רגוע ובהיר, עם ספה גדולה ושטיח, עד 12,000 ₪', createRoom: 'יצירת החדר עם AI', planning: 'ה-AI קורא את התיאור…',
   planDown: 'ה-AI לא הצליח לקרוא את התיאור כרגע. נסו שוב, או מלאו את הטופס.', unsaidSize: 'לא ציינתם מידות, ולכן השתמשנו במידות שבטופס: {size} ס״מ.', unsaidBudget: 'לא ציינתם תקציב, ולכן השתמשנו בתקציב שבטופס: {budget}.',
 };
@@ -101,7 +102,8 @@ const en = {
   onlineDown: 'Online search is not available right now. The Gemini key may not include Google Search, or its quota is used up. You can paste a product link instead.', onlineLimit: 'The search limit was reached. Try again later.',
   checkPage: 'The AI read these details and can be wrong. Check price, size and stock on the shop’s page:', itemPrice: 'Price (₪)', depth: 'Depth (cm)', itemNeeds: 'Fill in the price and the size in cm.', itemTooBig: 'This item does not fit the room.',
   unsaidBoth: 'You did not give a size or a budget, so the ones in the form were used: {size} cm, {budget}.',
-  fullWall: 'full wall', inMiddle: 'in the middle', nearTable: 'near the table', seat: 'Chair', shortWishes: 'There is not enough stock or budget for everything you asked for: {kinds}.',
+  unlimited: 'Unlimited supply', useUnlimited: 'Build with unlimited supply', inStock: 'In stock: {have}',
+  fullWall: 'full wall', inMiddle: 'in the middle', nearTable: 'near the table', seat: 'Chair', short_none: 'The catalog has nothing in stock that fits the room of this kind: {kind}.', short_stock: 'You asked for more than the shop has in stock: {kind}. In stock: {have}.', short_budget: 'The budget does not cover everything you asked for of this kind: {kind}.', findMore: 'Search online: {kind}',
   describeRoom: 'Describe the room and the AI will create it', describeExample: 'For example: a calm, bright 5 by 4 metre living room with a large sofa and a rug, up to ₪12,000', createRoom: 'Create room with AI', planning: 'The AI is reading the description…',
   planDown: 'The AI could not read the description right now. Try again, or fill in the form.', unsaidSize: 'You did not give a size, so the size in the form was used: {size} cm.', unsaidBudget: 'You did not give a budget, so the budget in the form was used: {budget}.',
 };

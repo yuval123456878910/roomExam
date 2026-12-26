@@ -125,7 +125,7 @@ async function build(notes = []) {
     const sets = {};
     const notices = [...notes];
     if (ctx.missingMust.length) notices.push({ key: 'mustSkipped', values: { names: ctx.missingMust.map((id) => state.catalog.find((i) => i.id === id)?.name || id).join(', ') } });
-    if (ctx.short.length) notices.push({ key: 'shortWishes', values: { kinds: ctx.short } });
+    for (const { kind, why, have } of ctx.short) notices.push({ key: `short_${why}`, values: { kind: [kind], have: String(have) }, find: why === 'budget' ? null : kind });
     state.problem = plan.problem;
     state.missing = ctx.missingRoles;
 
@@ -217,6 +217,13 @@ for (const b of document.querySelectorAll('[data-lang-toggle]')) {
 setHooks({
   viewer: () => viewer,
   refresh,
+  goUnlimited() {
+    const notes = state.notices.filter((n) => n.key.startsWith('unsaid'));
+    Object.assign(state, { editing: true, selected: null });
+    state.room.unlimited = true;
+    refresh(); // building shows its progress on the room form
+    build(notes);
+  },
   editColors() {
     state.coloring = true;
     state.selected = null;

@@ -177,7 +177,9 @@ test('a described library gets its shelf wall, a chair in the middle and nothing
   const lib = { type: 'office', length: 500, width: 400, height: 270, wallColor: '#fffacd', budget: 1500000, style: '', doors: [{ wall: 'front', offset: 10, width: 90 }], windows: [], wishes, must: { categories: [], ids: [] } };
   const ctx = prepare(lib, catalog);
   assert.deepEqual(ctx.need, { table: 2, shelf: 5, seat: 1 });
-  assert.deepEqual(ctx.short, ['shelf']);
+  assert.deepEqual(ctx.short, [{ kind: 'shelf', why: 'stock', have: 5 }]);
+  assert.equal(prepare({ ...lib, budget: 20000000 }, catalog).short[0].why, 'stock', 'a big budget is never blamed');
+  assert.equal(prepare({ ...lib, budget: 500000 }, catalog).short[0].why, 'budget');
   const loose = prepare({ ...lib, wishes: [{ kind: 'shelf', qty: 2 }, ...wishes] }, catalog);
   assert.equal(loose.room.wishes.find((w) => w.fill).qty, 4, 'loose shelves join the wall');
   assert.ok(checkSet([{ id: catalog.find((i) => i.category === 'sofa').id, qty: 1 }], ctx, 1500000).some((e) => /did not ask/.test(e)));
@@ -199,7 +201,7 @@ test('a wish for something the shop does not sell is reported, not invented', ()
   const [h, ...r] = sampleSheet('en');
   const catalog = buildCatalog(r, guessMapping(h)).items.filter((i) => i.category !== 'shelf');
   const ctx = prepare({ type: 'office', length: 500, width: 400, height: 270, wallColor: '#ffffff', budget: 1500000, style: '', wishes: [{ kind: 'shelf', qty: 1, fill: true }, { kind: 'table', qty: 1 }], must: {} }, catalog);
-  assert.deepEqual(ctx.short, ['shelf']);
+  assert.deepEqual(ctx.short, [{ kind: 'shelf', why: 'none', have: 0 }]);
   assert.deepEqual(ctx.need, { table: 1 });
   assert.deepEqual(ctx.missingRoles, []);
 });
@@ -212,4 +214,22 @@ test('a second coffee table stands beside the middle chair, not behind it', () =
   const chair = placements.find((p) => p.item.category === 'armchair');
   const [fx, fz] = { 0: [0, 1], 90: [1, 0], 180: [0, -1], 270: [-1, 0] }[chair.rot];
   for (const t of placements.filter((p) => p.item.category === 'table')) assert.ok((t.x - chair.x) * fx + (t.z - chair.z) * fz > -5);
+});
+
+test('unlimited supply fills the whole wall, and sold-out items can be used', () => {
+  const items = catalog();
+  const lib = room({ type: 'office', budget: 20000000, unlimited: true, wishes: [{ kind: 'table', qty: 2 }, { kind: 'shelf', qty: 1, fill: true }, { kind: 'chair', qty: 1, at: 'center' }, { kind: 'shelf', qty: 2, at: 'table' }] });
+  for (const doors of [[], [{ wall: 'front', offset: 10, width: 90 }], [{ wall: 'back', offset: 200, width: 90 }, { wall: 'front', offset: 200, width: 90 }], [{ wall: 'left', offset: 0, width: 90 }], [{ wall: 'back', offset: 0, width: 90 }, { wall: 'right', offset: 300, width: 90 }]]) {
+    const ctx = prepare({ ...lib, doors }, items);
+    assert.deepEqual(ctx.short, []);
+    assert.equal(outline(ctx).problem, null, JSON.stringify(doors));
+  }
+  const ctx = prepare({ ...lib, doors: [] }, items);
+  assert.equal(ctx.room.wishes.find((w) => w.fill).qty, 6);
+  const { placements } = layoutRoom(ctx.room, toUnits(cheapestSet(ctx).lines.map((l) => ({ item: ctx.byId.get(l.id), qty: l.qty }))));
+  const walls = Object.values(Object.groupBy(placements.filter((p) => p.item.category === 'shelf'), (p) => `${p.rot} ${p.rot % 180 ? p.x : p.z}`));
+  assert.ok(Math.max(...walls.map((w) => w.length)) >= 6, 'the whole row shares one wall');
+  assert.ok(ctx.byId.has(items.find((i) => i.stock === 0).id));
+  assert.equal(items.find((i) => i.name && i.category === 'shelf').stock, 5, 'the catalog itself is not changed');
+  assert.ok(prepare({ ...lib, unlimited: false }, items).short.length);
 });

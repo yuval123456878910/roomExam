@@ -46,6 +46,8 @@ button.quiet { border-color: transparent; background: none; text-decoration: und
 input, select { min-height: 44px; width: 100%; padding: 0 10px; border: 1px solid var(--clay); border-radius: 3px; background: var(--paper); }
 textarea::placeholder { color: var(--stone); opacity: 1; }
 textarea { display: block; min-height: 44px; max-height: 240px; width: 100%; padding: 9px 10px; border: 1px solid var(--clay); border-radius: 3px; background: var(--paper); resize: none; overflow-y: auto; }
+.check { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+input[type=checkbox] { width: 24px; min-height: 24px; height: 24px; margin: 0; accent-color: var(--brick); }
 input[type=color] { padding: 3px; width: 64px; }
 input[type=number] { font-variant-numeric: tabular-nums; }
 input[aria-invalid=true] { border-color: var(--alert); box-shadow: inset 0 0 0 1px var(--alert); }
@@ -130,7 +132,8 @@ a { color: inherit; text-underline-offset: 3px; display: inline-flex; align-item
 .sums .over { color: var(--alert); }
 .note { padding: 12px 20px; background: var(--blush); }
 .scroll > .note { margin-bottom: 16px; }
-.note p + p { margin-top: 8px; }
+.note p + p, .note div + div { margin-top: 8px; }
+.note button.quiet { padding: 0; margin-inline-end: 16px; }
 #add-item { margin-top: 16px; }
 .note.bad { background: var(--brick-dark); color: #fff; }
 .lines > li { padding: 14px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 4px 12px; }

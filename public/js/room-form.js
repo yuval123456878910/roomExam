@@ -1,3 +1,4 @@
+import { maxQty } from './shared/online.js';
 import { $, button, el, textBox } from './dom.js';
 import { colorRow } from './colors.js';
 import { t } from './i18n.js';
@@ -84,7 +85,7 @@ export function renderRoomForm(root, { changed, build, describe }) {
     $('room-must')?.focus();
   } }, el('option', { value: '' }, t('choose')),
   el('optgroup', { label: t('categories') }, CATEGORIES.map((c) => el('option', { value: `c:${c}` }, t(c)))),
-  el('optgroup', { label: t('products') }, state.catalog.filter((i) => i.stock > 0 && i.category).map((i) => el('option', { value: `p:${i.id}` }, i.name))));
+  el('optgroup', { label: t('products') }, state.catalog.filter((i) => maxQty(i, room.unlimited) > 0 && i.category).map((i) => el('option', { value: `p:${i.id}` }, i.name))));
   const chip = (label, bucket, value) => button(label, () => {
     room.must[bucket] = room.must[bucket].filter((v) => v !== value);
     redraw();
@@ -132,6 +133,11 @@ export function renderRoomForm(root, { changed, build, describe }) {
         redraw();
       }, { 'aria-pressed': String(room.type === type) }))),
       number('budget', 100),
+      el('label', { className: 'check' }, el('input', { type: 'checkbox', id: 'room-unlimited', checked: Boolean(room.unlimited), onchange: (e) => {
+        room.unlimited = e.target.checked;
+        redraw();
+        $('room-unlimited').focus();
+      } }), t('unlimited')),
       el('div', { className: 'trio' }, number('length'), number('width'), number('height')),
       colorRow('wallColor', update),
       colorRow('floorColor', update),
