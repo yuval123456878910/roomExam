@@ -1,4 +1,4 @@
-import { button, el, openDialog, toast } from './dom.js';
+import { button, el, openDialog, textBox } from './dom.js';
 import { api } from './api.js';
 import { t } from './i18n.js';
 import { state } from './state.js';
@@ -78,7 +78,7 @@ export function openOnline({ category = '', items, label, choose }) {
   const kind = el('select', { id: 'online-kind' }, CATEGORIES.map((c) => el('option', { value: c }, t(c))));
   kind.value = category || 'sofa';
   kind.disabled = Boolean(category);
-  const query = el('input', { id: 'online-query', maxLength: 120, autocomplete: 'off' });
+  const query = textBox({ id: 'online-query', rows: 1 });
   const go = el('button', { type: 'submit', className: 'primary' }, t('search'));
 
   const search = async (e) => {

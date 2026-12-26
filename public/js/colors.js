@@ -1,4 +1,4 @@
-import { $, button, el, toast } from './dom.js';
+import { button, el, textBox, toast } from './dom.js';
 import { api } from './api.js';
 import { t } from './i18n.js';
 import { state } from './state.js';
@@ -72,7 +72,7 @@ export function renderColors(root, { set, items, changed, done }) {
       colorRow('floorColor', changed),
       el('div', {}, el('h3', {}, t('colorIdeas')), el('div', { className: 'pairs' }, (ideas || set.colorIdeas).map(pair))),
       el('form', { onsubmit: ask }, el('label', { htmlFor: 'color-wish' }, t('colorWish')),
-        el('div', { className: 'ask' }, el('input', { id: 'color-wish', maxLength: 120, value: wish, autocomplete: 'off', oninput: (e) => {
+        el('div', { className: 'ask' }, textBox({ id: 'color-wish', rows: 3, value: wish, oninput: (e) => {
           wish = e.target.value;
         } }), button(t(busy ? 'thinking' : 'askAi'), undefined, { type: 'submit', id: 'ask-colors', disabled: busy }))))),
   );

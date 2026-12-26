@@ -93,5 +93,5 @@ export function readPieces(raw) {
   }));
 }
 
-export const readText = (raw, field) => text(raw, 120, field);
+export const readText = (raw, field) => text(raw, 300, field);
 export const readCategory = (raw) => (CATEGORIES.includes(raw) ? raw : fail('category'));

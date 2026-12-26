@@ -18,6 +18,22 @@ export function el(tag, props = {}, ...children) {
 
 export const button = (label, onclick, props = {}) => el('button', { type: 'button', onclick, ...props }, label);
 
+// A text box that wraps and grows with its text. Enter sends the form, Shift+Enter starts a new line.
+export function textBox(props) {
+  const fit = () => {
+    box.style.height = 'auto';
+    box.style.height = `${box.scrollHeight + 2}px`;
+  };
+  const box = el('textarea', { maxLength: 300, autocomplete: 'off', ...props, onkeydown: (e) => {
+    if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+    e.preventDefault();
+    box.form.requestSubmit();
+  } });
+  box.addEventListener('input', fit);
+  requestAnimationFrame(fit);
+  return box;
+}
+
 let timer;
 export function toast(text, ms = 5000) {
   const box = $('toast');
