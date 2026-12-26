@@ -4,7 +4,7 @@
 @font-face { font-family: "Plex Hebrew"; font-weight: 700; font-display: swap; src: url(/vendor/font/ibm-plex-sans-hebrew-hebrew-700-normal.woff2) format("woff2"); unicode-range: U+0590-05FF, U+20AA, U+FB1D-FB4F; }
 
 :root {
-  /* coolors.co/palette/7a746d-cbc4b5-cfbca7-fae3c8-c2a27e-c7b3b3-999896-857f73-545959-8f5956 */
+  /* Roles and rules are in DESIGN.md. coolors.co/palette/7a746d-cbc4b5-cfbca7-fae3c8-c2a27e-c7b3b3-999896-857f73-545959-8f5956 */
   --stone: #7a746d;
   --plaster: #cbc4b5;
   --linen: #cfbca7;
@@ -20,7 +20,7 @@
   --brick-dark: #74423f;
   --paper: #fff;
   --alert: #a3201a;
-  --line: color-mix(in srgb, var(--plaster) 75%, white);
+  --line: #d8d3c8;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -87,7 +87,7 @@ label { display: block; font-weight: 700; margin-bottom: 4px; }
 .stage-tools button:last-child { border-start-start-radius: 0; border-end-start-radius: 0; border-inline-start: 0; }
 .stage-note { position: absolute; bottom: 16px; inset-inline-start: 16px; max-width: 40%; padding: 4px 8px; border-radius: 3px; font-size: 14px; background: var(--paper); pointer-events: none; }
 .stage-message { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 32px; text-align: center; background: color-mix(in srgb, var(--plaster) 88%, transparent); }
-.stage-message p { max-width: 42ch; font-size: 18px; }
+.stage-message p { max-width: 42ch; font-size: 17px; }
 .card { position: absolute; top: 16px; inset-inline-start: 16px; width: 320px; background: var(--paper); border-radius: 3px; overflow: hidden; display: grid; grid-template-columns: 104px minmax(0, 1fr); }
 .card img { width: 104px; height: 104px; padding: 4px; object-fit: contain; background: #fff; display: block; }
 .card .body { padding: 12px 12px 0 12px; padding-inline-start: 4px; display: grid; gap: 2px; align-content: start; }
@@ -118,7 +118,7 @@ label { display: block; font-weight: 700; margin-bottom: 4px; }
 .chips button { background: var(--cream); border-color: var(--oak); }
 .chips button::after { content: "×"; margin-inline-start: 8px; }
 .foot { padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); display: grid; gap: 8px; }
-.foot .primary { min-height: 52px; font-size: 18px; }
+.foot .primary { min-height: 52px; font-size: 17px; }
 
 /* results */
 .tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--clay); }

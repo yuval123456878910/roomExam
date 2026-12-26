@@ -3,6 +3,9 @@
 - Avoid unnecessary secondary labels and descriptions. Let the layout do the explaining.
 - Never invent testimonials, logos, user counts or stats.
 
+- Read DESIGN.md before any interface change and follow it. Run `npm run lint:design` after editing it.
+- Before calling a page done, check it with Design Slop Cop and fix what it finds.
+
 # Project
 
 - `npm test` runs everything. Prices are integers in agorot, sizes are cm.
