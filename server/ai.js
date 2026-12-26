@@ -194,7 +194,9 @@ export async function describeShape({ gemini, item, photo, log = console.warn })
   const pick = (list) => ({ type: 'STRING', enum: list });
   const data = { kind: item.category, name: item.name, size: { widthCm: item.w, depthCm: item.d, heightCm: item.h }, color: item.color || null, style: item.style || null, look: item.look || null };
   let feedback = '';
-  for (let attempt = 0; attempt < 3; attempt++) {
+  const start = Date.now();
+  // A correction is only worth asking for while the salesperson is not kept waiting.
+  for (let attempt = 0; attempt < 3 && Date.now() - start < 25_000; attempt++) {
     const reply = await gemini.askJson({
       careful: true,
       system: SHAPE_SYSTEM,

@@ -18,7 +18,7 @@ function readPart(raw, size) {
   const most = { w: size.w * 1.3, h: size.h * 1.3, d: size.d * 1.3 };
   const [w, h, d] = ['w', 'h', 'd'].map((k) => number(raw?.[k], 0.3, most[k], null));
   if (!FORMS.includes(raw?.form) || !isHex(raw.color) || w === null || h === null || d === null) return null;
-  return {
+  const part = {
     form: raw.form, w, h, d,
     x: number(raw.x, -size.w, size.w, 0), y: number(raw.y, 0, size.h, 0), z: number(raw.z, -size.d, size.d, 0),
     color: raw.color.toLowerCase(), material: oneOf(MATERIALS, raw.material, 'fabric'),
@@ -27,6 +27,11 @@ function readPart(raw, size) {
     axis: oneOf(AXES, raw.axis, 'y'), taper: number(raw.taper, 0.2, 5, 1),
     tilt: number(raw.tilt, -45, 45, 0), splay: number(raw.splay, 0, 40, 0), turn: number(raw.turn, -180, 180, 0),
   };
+  // Copies that would run past the product are left out.
+  const [low, high] = { x: [-size.w / 2, size.w / 2], y: [0, size.h], z: [-size.d / 2, size.d / 2] }[part.along];
+  const inside = (n) => part[part.along] + part.step * n >= low - 1 && part[part.along] + part.step * n <= high + 1;
+  while (part.count > 1 && (!part.step || !inside(part.count - 1))) part.count -= 1;
+  return part;
 }
 
 const rad = (deg) => (deg * Math.PI) / 180;
@@ -80,7 +85,7 @@ const span = (pieces) => pieces.reduce((s, { box: b }) => ({
 
 // The pieces that reach the floor through one another. Anything else would hang in the air.
 function standing(pieces, size) {
-  const gap = Math.max(1, Math.max(size.w, size.h, size.d) * 0.01);
+  const gap = Math.max(1.5, Math.max(size.w, size.h, size.d) * 0.015);
   const floor = Math.min(...pieces.map((p) => p.box.y0));
   const kept = new Set(pieces.filter((p) => p.box.y0 <= floor + gap));
   const touch = (a, b) => AXES.every((k) => a[`${k}0`] <= b[`${k}1`] + gap && b[`${k}0`] <= a[`${k}1`] + gap);

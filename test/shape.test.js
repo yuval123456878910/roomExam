@@ -25,7 +25,7 @@ test('parts that float or cannot be read are dropped, and hopeless descriptions 
   const floating = part({ form: 'ball', y: 86, z: 34, w: 3, h: 3, d: 3 });
   assert.equal(readShape({ parts: [...good, floating, { form: 'dragon' }, null, part({ color: 'url(x)' }), part({ w: 'big' })] }, chair).parts.length, 3);
   for (const bad of [null, {}, { parts: 'x' }, { parts: [good[1]] }, { parts: [part({}), part({ x: 5 })] }, { parts: [good[1], part({ y: 80, count: 9, step: 0.1 })] }]) assert.equal(readShape(bad, chair), null);
-  const many = readShape({ parts: Array.from({ length: 30 }, () => part({ x: 20, z: 20, count: 999, step: 1, mirror: 'xz' })) }, chair);
+  const many = readShape({ parts: Array.from({ length: 30 }, () => part({ x: 20, z: 20, count: 999, step: 0.5, mirror: 'xz' })) }, chair);
   assert.equal(many, null, 'too many pieces');
 });
 
@@ -48,6 +48,8 @@ test('faults a person would notice are named, so the AI can fix them', () => {
   const side = part({ x: 29, w: 2, h: 180, d: 35, mirror: 'x' });
   assert.match(why([side, part({ w: 60, h: 2, d: 35 })], unit), /shelf boards/);
   assert.ok(readShape({ parts: [side, part({ w: 60, h: 2, d: 35, count: 5, step: 44, along: 'y' })] }, unit));
+  const over = readShape({ parts: [side, part({ y: 178, w: 60, h: 2, d: 35, count: 9, step: -44, along: 'y' })] }, unit);
+  assert.equal(over.parts[1].count, 5, 'copies below the floor are left out');
   assert.match(why([part({ y: 8, w: 180, h: 42, d: 40 }), part({ x: 80, z: 15, w: 4, h: 8, d: 4, mirror: 'xz' }), part({ x: 40, y: 10, z: 18, w: 78, h: 38, d: 2, mirror: 'x' })], { category: 'cabinet', w: 180, d: 40, h: 50 }), /hidden/);
 });
 

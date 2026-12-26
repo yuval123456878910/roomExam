@@ -183,7 +183,11 @@ function curveGeometry(w, h, d) {
   wall.absellipse(0, -d / 2, w / 2 - t, d - t, Math.PI, 0, true, 0);
   wall.closePath();
   const g = new THREE.ExtrudeGeometry(wall, { depth: h, bevelEnabled: false, curveSegments: 28 });
-  return g.rotateX(-Math.PI / 2).translate(0, -h / 2, 0);
+  g.rotateX(-Math.PI / 2).translate(0, -h / 2, 0);
+  // The top slopes down from the back towards the arms.
+  const at = g.attributes.position;
+  for (let i = 0; i < at.count; i++) if (at.getY(i) > 0) at.setY(i, h / 2 - h * 0.28 * Math.min(1, Math.max(0, at.getZ(i) / d + 0.5)) ** 2);
+  return g;
 }
 
 function pieceGeometry({ form, w, h, d, axis, taper }) {
