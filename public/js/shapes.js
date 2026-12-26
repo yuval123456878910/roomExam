@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { resolveColor } from './shared/domain.js';
 import { isTableLamp, roleOf } from './shared/layout.js';
+import { solveShape } from './shared/shape.js';
 
 const WOOD = '#6b5442';
 const METAL = '#545959';
@@ -167,7 +168,57 @@ const builders = {
   },
 };
 
+/* ---------- shapes described by the AI ---------- */
+
+const FINISH = {
+  fabric: [0.95], leather: [0.5], wood: [0.6], metal: [0.35, { metalness: 0.6 }], stone: [0.45], plastic: [0.4],
+  glass: [0.08, { transparent: true, opacity: 0.35 }], light: [0.9, { emissive: '#fae3c8', emissiveIntensity: 0.45 }],
+};
+
+// A wall that wraps round the back and is open at the front, like a tub chair.
+function curveGeometry(w, h, d) {
+  const t = Math.min(w, d) * 0.16;
+  const wall = new THREE.Shape();
+  wall.absellipse(0, -d / 2, w / 2, d, 0, Math.PI, false, 0);
+  wall.absellipse(0, -d / 2, w / 2 - t, d - t, Math.PI, 0, true, 0);
+  wall.closePath();
+  const g = new THREE.ExtrudeGeometry(wall, { depth: h, bevelEnabled: false, curveSegments: 28 });
+  return g.rotateX(-Math.PI / 2).translate(0, -h / 2, 0);
+}
+
+function pieceGeometry({ form, w, h, d, axis, taper }) {
+  if (form === 'ball') return new THREE.SphereGeometry(0.5, 28, 18).scale(w, h, d);
+  if (form === 'curve') return curveGeometry(w, h, d);
+  if (form === 'cylinder') {
+    const g = new THREE.CylinderGeometry(0.5 * Math.min(1, taper), 0.5 * Math.min(1, 1 / taper), 1, 32);
+    if (axis === 'x') g.rotateZ(-Math.PI / 2);
+    if (axis === 'z') g.rotateX(Math.PI / 2);
+    return g.scale(w, h, d);
+  }
+  const thin = Math.min(w, h, d);
+  const radius = form === 'cushion' ? Math.min(0.09, thin * 0.42) : Math.min(0.008, thin * 0.3);
+  return radius > 0.002 ? new RoundedBoxGeometry(w, h, d, form === 'cushion' ? 5 : 2, radius) : new THREE.BoxGeometry(w, h, d);
+}
+
+function buildShape(item) {
+  const { pieces, scale, shift } = solveShape(item.shape, item);
+  const group = new THREE.Group();
+  for (const p of pieces) {
+    const [rough, extra] = FINISH[p.material];
+    const mesh = new THREE.Mesh(pieceGeometry({ ...p, w: p.w / 100, h: p.h / 100, d: p.d / 100 }), material(p.color, rough, extra));
+    mesh.position.set(p.x / 100, p.y / 100, p.z / 100);
+    mesh.rotation.set(p.rx, p.ry, p.rz, 'YXZ');
+    mesh.castShadow = p.material !== 'light' && p.material !== 'glass';
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+  group.scale.set(scale.x, scale.y, scale.z);
+  group.position.set(shift.x / 100, shift.y / 100, shift.z / 100);
+  return group;
+}
+
 export function buildFurniture(item) {
+  if (item.shape) return buildShape(item);
   const k = kit();
   const dims = { w: item.w / 100, d: item.d / 100, h: item.h / 100, color: resolveColor(item.color).hex, small: isTableLamp(item), role: roleOf(item) };
   (builders[item.category] || builders.cabinet)(k, dims);

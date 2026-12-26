@@ -115,8 +115,18 @@ export function clearPhotos() {
   } catch { /* storage can be blocked */ }
 }
 
+// Keeps the photo of one product picked online under its own name.
+export async function keepPhoto(file, key) {
+  if (file.size > 25_000_000) throw new Error('large');
+  const data = await shrink(file, 640, 0.82);
+  uploaded.set(fileKey(key), data);
+  try {
+    sessionStorage.setItem(PREFIX + fileKey(key), data);
+  } catch { /* storage is full, memory still has it */ }
+}
+
 // Small copies of uploaded photos for the AI. External URLs are never included.
-export async function photosForAi(items, max) {
+export async function photosForAi(items, max, side = 256) {
   const out = [];
   for (const item of items) {
     if (out.length >= max) break;
@@ -124,7 +134,7 @@ export async function photosForAi(items, max) {
     if (!data) continue;
     try {
       const bytes = Uint8Array.from(atob(data.split(',')[1]), (c) => c.charCodeAt(0));
-      const small = await shrink(new Blob([bytes], { type: 'image/jpeg' }), 256, 0.75);
+      const small = await shrink(new Blob([bytes], { type: 'image/jpeg' }), side, 0.75);
       out.push({ id: item.id, mime: 'image/jpeg', data: small.split(',')[1] });
     } catch { /* skip an unreadable photo */ }
   }

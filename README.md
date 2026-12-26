@@ -17,7 +17,7 @@ A web app for furniture shops. A salesperson enters a room and a budget, and the
 
 A changed variable takes effect after a redeploy.
 
-The site has no password. Anyone with the link can open it and use the Gemini quota, up to 40 set, 120 category, 30 colour, 20 room description and 15 online search requests per address every 10 minutes, and 200 online searches a day for the whole site. Set a spending limit on the key in Google AI Studio.
+The site has no password. Anyone with the link can open it and use the Gemini quota, up to 40 set, 120 category, 30 colour, 20 room description, 30 product shape and 15 online search requests per address every 10 minutes, and 200 online searches a day for the whole site. Set a spending limit on the key in Google AI Studio.
 
 ## Run locally
 
@@ -65,7 +65,11 @@ Essentials: living room, sofa and coffee table. Bedroom, bed and cabinet. Dining
 
 **Create room with AI** at the top of the room form reads a free description, fills in the room and builds the three sets. It understands which furniture is wanted, how many, a full wall of shelves, and places such as the middle of the room or near the table. The set then holds only what was asked for, plus a lamp or rug. What it understood appears under Must-have items and can be removed there. A size or budget that is not mentioned stays as it is in the form, and the app says so.
 
-**Search online** is in the Add item and Swap dialogs. Gemini searches Google and returns products with a link to each shop. The salesperson checks the price and size on the shop's page before the item enters the set, and fills in anything that was not found. Online items show the shop's name in the quote, their stock is not known, and building new sets clears them. Google charges for searches beyond its free allowance, and some models search only on a paid plan.
+**Search online** is in the Add item and Swap dialogs. Gemini searches Google and returns products with a link to each shop. The salesperson checks the price and size on the shop's page before the item enters the set, and fills in anything that was not found. A link to a product page can be pasted instead of a search. Google opens the page, never this server, and when the shop blocks it the salesperson fills in the details.
+
+The AI then describes the product as a list of parts (legs, cushions, boards, curved backs) with colours and materials, from the page's text and from a photo if the salesperson adds one. `public/js/shared/shape.js` checks the list, removes what would float, turns it the right way round and fits it to the exact size, and `public/js/shapes.js` builds it. If that fails, the general shape for its kind is used. The result resembles the product, it is not an exact model.
+
+Online items show the shop's name in the quote, their stock is not known, and building new sets clears them. Google Search needs a Gemini key with billing turned on: the free plan does not include it. Google charges for searches beyond the paid plan's monthly allowance.
 
 **Room colours** changes the walls and floor while the 3D room is on screen. It suggests colours that suit the furniture, and with the AI on it can also follow a request.
 

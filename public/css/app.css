@@ -195,6 +195,7 @@ dialog::backdrop { background: rgb(47 51 51 / .6); }
 .options.online li { grid-template-columns: minmax(0, 1fr) auto; }
 .online-search { display: grid; grid-template-columns: 180px minmax(0, 1fr) auto; gap: 8px; align-items: end; padding: 12px 0; }
 .online-form { padding-top: 12px; }
+.online-form [type=file] { padding: 8px; }
 .google { margin-top: 16px; }
 
 .copy { width: 100%; padding: 12px; font: inherit; border: 1px solid var(--clay); border-radius: 3px; }

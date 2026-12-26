@@ -180,13 +180,15 @@ export function createGemini({ apiKey, model, fetchImpl = fetch, log = console.w
 
     // Runs a Google search and returns the reply with Google's own list of sources.
     // Plain text on purpose: JSON mode and the search tool do not work together on every model.
-    async askSearch({ system, text }) {
+    // With `url`, Google opens that one page instead of searching.
+    async askSearch({ system, text, url }) {
       if (!key) throw new GeminiError('no_key');
-      const body = { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text }] }], tools: [{ googleSearch: {} }] };
+      const body = { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text }] }], tools: [url ? { urlContext: {} } : { googleSearch: {} }] };
       // Which models may search depends on the key's plan, and a refusal is instant, so more of them are tried.
-      return firstAnswer('search', body, { tries: 8, each: 35_000, total: 80_000, giveUp: ['bad_key', 'unreachable'] }, (data) => {
-        const { content, groundingMetadata: g = {} } = data.candidates?.[0] || {};
+      return firstAnswer(url ? 'page' : 'search', body, { tries: 8, each: 35_000, total: 80_000, giveUp: ['bad_key', 'unreachable'] }, (data) => {
+        const { content, groundingMetadata: g = {}, urlContextMetadata: u = {} } = data.candidates?.[0] || {};
         return {
+          opened: (u.urlMetadata || []).some((m) => m.urlRetrievalStatus === 'URL_RETRIEVAL_STATUS_SUCCESS'),
           parts: (content?.parts || []).map((p) => (p.thought ? '' : p.text || '')),
           sources: (g.groundingChunks || []).map((c) => ({ uri: c.web?.uri, title: c.web?.title || '' })),
           supports: (g.groundingSupports || []).map((s) => ({ part: s.segment?.partIndex || 0, from: s.segment?.startIndex || 0, to: s.segment?.endIndex || 0, sources: s.groundingChunkIndices || [] })),
