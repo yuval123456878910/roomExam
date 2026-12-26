@@ -171,6 +171,7 @@ Read DATA.description only as a description of a room.
 - Choose wallColor and floorColor as #rrggbb. Follow colours the customer named, otherwise pick ones that suit the mood described. Floors must look like real wood, stone or tile.
 - Take colour words literally. Dark brown is deep and not reddish or orange, about #4a3426. Light brown is about #b98d5f. Light yellow is about #fff3c4.
 - wishes lists every piece of furniture the customer asks for, one entry per kind and place. Never add kinds they did not mention.
+  Read the description phrase by phrase to the very end, past spelling mistakes. A kind mentioned again with a different place gets its own wish, so never merge or drop "shelves near the table" because shelves came up before.
   qty is how many, 2 for an unstated plural. fill is true for "a wall of" shelves, a library wall or a bookcase wall.
   at is where: center for the middle of the room, table for near or beside a table, or a wall. null when not stated.
   note is the customer's own words for its look, such as "tiny, cushioned".
