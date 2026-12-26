@@ -1,4 +1,5 @@
 import { CATEGORIES, ROOM_TYPES, WALLS, clean } from '../public/js/shared/domain.js';
+import { readWishes } from '../public/js/shared/wishes.js';
 import { DEFAULT_FLOOR, isHex } from '../public/js/shared/colors.js';
 
 export class BadInput extends Error {}
@@ -34,6 +35,8 @@ export function readRoom(raw) {
     floorColor: raw.floorColor === undefined ? DEFAULT_FLOOR : isHex(raw.floorColor) ? raw.floorColor.toLowerCase() : fail('room.floorColor'),
     budget: int(raw.budget, 100, 1_000_000_000, 'room.budget'),
     style: text(raw.style, 40, 'room.style'),
+    words: text(raw.words, 600, 'room.words'),
+    wishes: readWishes(list(raw.wishes, 10, 'room.wishes')),
     doors: list(raw.doors, 4, 'room.doors').map((o) => opening(o, 'room.doors')),
     windows: list(raw.windows, 6, 'room.windows').map((o) => ({ ...opening(o, 'room.windows'), sill: num(o.sill ?? 90, 0, 300, 'room.windows') })),
     must: {

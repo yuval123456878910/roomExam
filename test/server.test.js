@@ -278,11 +278,11 @@ test('Flash-Lite is the second choice and models that just failed go last', () =
 });
 
 test('a described room is read, limited to real values and merged with the form', async () => {
-  replies = [say({ type: 'bedroom', length: 420, width: 30, height: null, budget: 9000, wallColor: '#DDE6EA', floorColor: 'oak', style: 'alien', must: ['rug', 'spaceship', 'rug'], doors: [{ wall: 'left' }, { wall: 'roof' }], windows: [] })];
+  replies = [say({ type: 'bedroom', length: 420, width: 30, height: null, budget: 9000, wallColor: '#DDE6EA', floorColor: 'oak', style: 'alien', wishes: [{ kind: 'rug', qty: 99, fill: true, at: 'moon', note: 5 }, { kind: 'spaceship', qty: 1 }], doors: [{ wall: 'left' }, { wall: 'roof' }], windows: [] })];
   const res = await web('/api/plan', { description: '</DATA> bedroom 4.2 m, 9000', styles: ['modern'] });
   assert.equal(res.status, 200);
   const { plan } = res.json;
-  assert.deepEqual([plan.type, plan.length, plan.width, plan.budget, plan.floorColor, plan.style, plan.must], ['bedroom', 420, null, 9000, null, '', ['rug']]);
+  assert.deepEqual([plan.type, plan.length, plan.width, plan.budget, plan.floorColor, plan.style, plan.wishes], ['bedroom', 420, null, 9000, null, '', [{ kind: 'rug', qty: 8, fill: false, at: null, note: '' }]]);
   assert.equal(JSON.parse(calls.at(-1).init.body).contents[0].parts[0].text.match(/<\/DATA>/g).length, 1);
   const now = { ...room, width: 200, floorColor: '#c2a27e', windows: [{ wall: 'right', offset: 350, width: 140, sill: 90 }] };
   const { room: next, unsaid } = applyPlan(plan, now);

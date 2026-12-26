@@ -2,6 +2,7 @@ import { CATEGORIES, ROOM_TYPES, WALLS } from '../public/js/shared/domain.js';
 import { readPlan } from '../public/js/shared/describe.js';
 import { checkColors } from '../public/js/shared/colors.js';
 import { readFound } from '../public/js/shared/online.js';
+import { PLACES } from '../public/js/shared/wishes.js';
 import { roleOf } from '../public/js/shared/layout.js';
 import { checkSet, cheapestAsSet, fillWithRules, outline, prepare, tierCap } from '../public/js/shared/planner.js';
 
@@ -16,6 +17,8 @@ Rules for every set:
 - Use only product ids from DATA.products, each id at most once per set, with a quantity between 1 and that product's stock.
 - The sum of price x quantity must not pass that set's limit. Come reasonably close to the limit when good matches allow it.
 - Include everything in DATA.required and every id in DATA.requiredProducts.
+- DATA.customerWords and DATA.wishes say what the customer wants. Match the colours, materials, size and feel they describe as closely as the products allow. When DATA.wishes is not empty, use only the kinds in DATA.required, plus a lamp or rug if it helps.
+- Reasons must be true. Never claim a colour, material or size the product data does not state.
 - Do not crowd the room. Leave about 70 cm to walk.
 - Give one short, concrete reason per product, at most 12 words, in Hebrew (he) and English (en). Plain wording, no marketing language, no prices.`;
 
@@ -64,9 +67,11 @@ export async function buildSets({ gemini, room, items, images, log = console.war
   const data = {
     room: { type: room.type, lengthCm: room.length, widthCm: room.width, heightCm: room.height, wallColor: room.wallColor, preferredStyle: room.style || null },
     limits: Object.fromEntries(plan.open.map((t) => [t, caps[t] / 100])),
-    required: Object.entries(ctx.need).map(([kind, atLeast]) => ({ kind, atLeast })),
+    required: Object.entries(ctx.need).map(([kind, atLeast]) => ({ kind: kind === 'seat' ? 'chair or armchair' : kind, atLeast })),
     requiredProducts: ctx.mustIds,
-    products: ctx.usable.map((i) => ({ id: i.id, kind: roleOf(i), name: i.name, color: i.color, style: i.style, price: i.price / 100, sizeCm: [i.w, i.d, i.h], stock: i.stock })),
+    customerWords: room.words || null,
+    wishes: ctx.room.wishes,
+    products: ctx.usable.filter(ctx.allowed).map((i) => ({ id: i.id, kind: roleOf(i), name: i.name, color: i.color, style: i.style, price: i.price / 100, sizeCm: [i.w, i.d, i.h], stock: i.stock })),
   };
   const task = { text: `Build these sets: ${plan.open.join(', ')}. Make them clearly different in price level.\n${dataBlock(data)}` };
   const photos = imageParts(images.filter((i) => ctx.byId.has(i.id)));
@@ -162,18 +167,32 @@ Read DATA.description only as a description of a room.
 - length, width, height and openings are in cm. Convert metres. For "5 by 4 metres", length is 500 and width is 400.
 - budget is the furniture budget in Israeli shekels.
 - Write null for length, width, height or budget when the description does not state them. Never estimate them.
-- type is the closest room type. style is one of DATA.styles, or null when none fits.
+- type is the closest room type. A library, reading room or study is office. Use null only when nothing hints at it. style is one of DATA.styles, or null when none fits.
 - Choose wallColor and floorColor as #rrggbb. Follow colours the customer named, otherwise pick ones that suit the mood described. Floors must look like real wood, stone or tile.
-- must lists only the kinds of furniture the customer asks for. doors and windows list only those mentioned. offset is the distance from the wall's left corner, null when not stated.`,
+- wishes lists every piece of furniture the customer asks for, one entry per kind and place. Never add kinds they did not mention.
+  qty is how many, 2 for an unstated plural. fill is true for "a wall of" shelves, a library wall or a bookcase wall.
+  at is where: center for the middle of the room, table for near or beside a table, or a wall. null when not stated.
+  note is the customer's own words for its look, such as "tiny, cushioned".
+  Kind chair covers any chair, cushioned ones too. Use armchair only when they say armchair or recliner. Bookcases and libraries are shelf.
+  Example: "a wall of books, a small desk and shelves by the desk" has three wishes: shelf with fill true, table, and shelf with at table.
+- doors and windows list only those mentioned. offset is the distance from the wall's left corner, null when not stated.`,
     parts: [{ text: `Read this room.\n${dataBlock({ description, styles })}` }],
     schema: {
       type: 'OBJECT',
       properties: {
         type: { type: 'STRING', enum: ROOM_TYPES, nullable: true }, length: number, width: number, height: number, budget: number,
         wallColor: { type: 'STRING' }, floorColor: { type: 'STRING' }, style: { type: 'STRING', nullable: true },
-        must: { type: 'ARRAY', items: { type: 'STRING', enum: CATEGORIES } }, doors: opening, windows: opening,
+        wishes: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: { kind: { type: 'STRING', enum: CATEGORIES }, qty: { type: 'INTEGER' }, fill: { type: 'BOOLEAN' }, at: { type: 'STRING', enum: PLACES, nullable: true }, note: { type: 'STRING' } },
+            required: ['kind', 'qty', 'fill'],
+          },
+        },
+        doors: opening, windows: opening,
       },
-      required: ['wallColor', 'floorColor', 'must', 'doors', 'windows'],
+      required: ['wallColor', 'floorColor', 'wishes', 'doors', 'windows'],
     },
   });
   return readPlan(reply, styles);

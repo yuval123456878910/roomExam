@@ -221,7 +221,7 @@ export function renderResults(root) {
   const set = activeSet();
   const byId = itemsById();
   const head = el('div', { className: 'panel-head' }, el('h2', {}, t(state.room.type)), set ? button(t('roomColors'), hooks.editColors, { className: 'quiet', id: 'room-colors' }) : null, button(t('editRoom'), hooks.editRoom, { className: 'quiet', id: 'edit-room' }));
-  const notices = state.notices.map((n) => el('p', { className: 'note' }, noticeText(n)));
+  const notices = state.notices.length ? [el('div', { className: 'note' }, state.notices.map((n) => el('p', {}, noticeText(n))))] : [];
 
   if (!set) {
     root.replaceChildren(head, el('div', { className: 'scroll' }, el('p', { className: 'note bad', role: 'alert' }, state.problem === 'missing' ? t('missingKinds', { kinds: state.missing.map((r) => t(r)).join(', ') }) : t('noSpace')), ...notices));

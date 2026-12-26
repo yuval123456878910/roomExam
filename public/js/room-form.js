@@ -90,6 +90,15 @@ export function renderRoomForm(root, { changed, build, describe }) {
     redraw();
   }, { 'aria-label': `${t('remove')} ${label}` });
 
+  // What the AI understood from the description, so it can be checked and taken out.
+  const wish = (w) => {
+    const label = [t(w.kind) + (w.fill ? `, ${t('fullWall')}` : w.qty > 1 ? ` ×${w.qty}` : ''), w.at && t({ center: 'inMiddle', table: 'nearTable' }[w.at] || w.at)].filter(Boolean).join(', ');
+    return button(label, () => {
+      room.wishes = room.wishes.filter((x) => x !== w);
+      if (!room.wishes.length) room.words = '';
+      redraw();
+    }, { 'aria-label': `${t('remove')} ${label}` });
+  };
   const more = (key, title, ...content) => el('details', { open: open[key], ontoggle: (e) => {
     open[key] = e.target.open;
   } }, el('summary', {}, title), content);
@@ -128,8 +137,8 @@ export function renderRoomForm(root, { changed, build, describe }) {
       colorRow('floorColor', update),
       el('div', {}, el('label', { htmlFor: 'room-style' }, t('style')), style),
       el('div', {}, el('label', { htmlFor: 'room-must' }, t('mustHave')), must,
-        room.must.categories.length + room.must.ids.length
-          ? el('div', { className: 'chips' }, room.must.categories.map((c) => chip(t(c), 'categories', c)), room.must.ids.map((id) => chip(names.get(id) || id, 'ids', id)))
+        room.wishes.length + room.must.categories.length + room.must.ids.length
+          ? el('div', { className: 'chips' }, room.wishes.map(wish), room.must.categories.map((c) => chip(t(c), 'categories', c)), room.must.ids.map((id) => chip(names.get(id) || id, 'ids', id)))
           : null),
       more('openings', t('doorsWindows'), room.doors.map((o) => opening('doors', o)), room.windows.map((o) => opening('windows', o)),
         el('div', { className: 'inline' },

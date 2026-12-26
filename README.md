@@ -63,7 +63,7 @@ Essentials: living room, sofa and coffee table. Bedroom, bed and cabinet. Dining
 
 ## Online search and room colours
 
-**Create room with AI** at the top of the room form reads a free description, fills in the room and builds the three sets. A size or budget that is not mentioned stays as it is in the form, and the app says so.
+**Create room with AI** at the top of the room form reads a free description, fills in the room and builds the three sets. It understands which furniture is wanted, how many, a full wall of shelves, and places such as the middle of the room or near the table. The set then holds only what was asked for, plus a lamp or rug. What it understood appears under Must-have items and can be removed there. A size or budget that is not mentioned stays as it is in the form, and the app says so.
 
 **Search online** is in the Add item and Swap dialogs. Gemini searches Google and returns products with a link to each shop. The salesperson checks the price and size on the shop's page before the item enters the set, and fills in anything that was not found. Online items show the shop's name in the quote, their stock is not known, and building new sets clears them. Google charges for searches beyond its free allowance, and some models search only on a paid plan.
 

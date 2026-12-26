@@ -89,6 +89,7 @@ async function describe(description, styles) {
   try {
     const reply = await api('plan', { description, styles });
     done = applyPlan(readPlan(reply.plan, styles), state.room);
+    done.room.words = description;
   } catch (e) {
     toast(t(e.code === 'too_many' ? 'tooMany' : 'planDown'), 7000);
   }
@@ -101,8 +102,9 @@ async function describe(description, styles) {
   if (errors.length) return toast(errors.join(' '), 7000);
   const { room } = state;
   const notices = [];
-  if (done.unsaid.size) notices.push({ key: 'unsaidSize', values: { size: `${room.length}×${room.width}` } });
-  if (done.unsaid.budget) notices.push({ key: 'unsaidBudget', values: { budget: room.budget } });
+  if (done.unsaid.size && done.unsaid.budget) notices.push({ key: 'unsaidBoth', values: { size: `${room.length}×${room.width}`, budget: room.budget } });
+  else if (done.unsaid.size) notices.push({ key: 'unsaidSize', values: { size: `${room.length}×${room.width}` } });
+  else if (done.unsaid.budget) notices.push({ key: 'unsaidBudget', values: { budget: room.budget } });
   await build(notices);
 }
 
@@ -123,6 +125,7 @@ async function build(notes = []) {
     const sets = {};
     const notices = [...notes];
     if (ctx.missingMust.length) notices.push({ key: 'mustSkipped', values: { names: ctx.missingMust.map((id) => state.catalog.find((i) => i.id === id)?.name || id).join(', ') } });
+    if (ctx.short.length) notices.push({ key: 'shortWishes', values: { kinds: ctx.short } });
     state.problem = plan.problem;
     state.missing = ctx.missingRoles;
 
@@ -147,7 +150,7 @@ async function build(notes = []) {
     if (plan.cheapest) for (const tier of TIERS) sets[tier] ||= { ...cheapestAsSet(ctx, plan.cheapest), floor: plan.cheapest.total };
 
     for (const set of Object.values(sets)) {
-      const { placements, unplaced, tight } = layoutRoom(room, toUnits(set.lines.map((l) => ({ item: ctx.byId.get(l.id), qty: l.qty }))));
+      const { placements, unplaced, tight } = layoutRoom(ctx.room, toUnits(set.lines.map((l) => ({ item: ctx.byId.get(l.id), qty: l.qty }))));
       if (unplaced.length) throw new Error('layout');
       Object.assign(set, { placements, tight });
     }

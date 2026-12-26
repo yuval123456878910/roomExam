@@ -1,5 +1,6 @@
 // Turns the AI's reading of a room description into room settings. Shared by browser and server.
-import { CATEGORIES, ROOM_TYPES, WALLS } from './domain.js';
+import { readWishes } from './wishes.js';
+import { ROOM_TYPES, WALLS } from './domain.js';
 import { isHex } from './colors.js';
 import { wallLength } from './layout.js';
 
@@ -18,7 +19,7 @@ export function readPlan(raw, styles) {
     wallColor: isHex(raw?.wallColor) ? raw.wallColor.toLowerCase() : null,
     floorColor: isHex(raw?.floorColor) ? raw.floorColor.toLowerCase() : null,
     style: styles.includes(raw?.style) ? raw.style : '',
-    must: Array.isArray(raw?.must) ? [...new Set(raw.must.filter((c) => CATEGORIES.includes(c)))] : [],
+    wishes: readWishes(raw?.wishes),
     doors: openings(raw?.doors, 4),
     windows: openings(raw?.windows, 6),
   };
@@ -30,7 +31,8 @@ export function applyPlan(plan, now) {
   for (const k of ['type', 'length', 'width', 'height', 'wallColor', 'floorColor']) if (plan[k] !== null) room[k] = plan[k];
   if (plan.budget !== null) room.budget = plan.budget * 100;
   room.style = plan.style;
-  room.must = { categories: plan.must, ids: [] };
+  room.wishes = plan.wishes;
+  room.must = { categories: [], ids: [] };
   // Openings without a stated place go in the middle of their wall.
   const place = (list, usual) => list.map((o) => {
     const width = o.width ?? usual.width;

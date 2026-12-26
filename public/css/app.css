@@ -130,6 +130,7 @@ a { color: inherit; text-underline-offset: 3px; display: inline-flex; align-item
 .sums .over { color: var(--alert); }
 .note { padding: 12px 20px; background: var(--blush); }
 .scroll > .note { margin-bottom: 16px; }
+.note p + p { margin-top: 8px; }
 #add-item { margin-top: 16px; }
 .note.bad { background: var(--brick-dark); color: #fff; }
 .lines > li { padding: 14px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 4px 12px; }

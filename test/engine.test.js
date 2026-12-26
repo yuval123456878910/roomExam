@@ -167,3 +167,47 @@ test('one more item is placed without collisions, or not at all', () => {
 });
 
 test('money keeps agorot exact', () => assert.match(formatMoney(129005), /₪1,290\.05/));
+
+test('a described library gets its shelf wall, a chair in the middle and nothing uninvited', () => {
+  const [h, ...r] = sampleSheet('en');
+  const catalog = buildCatalog(r, guessMapping(h)).items;
+  const wishes = [
+    { kind: 'table', qty: 2 }, { kind: 'shelf', qty: 1, fill: true }, { kind: 'chair', qty: 1, at: 'center', note: 'tiny, cushioned' }, { kind: 'shelf', qty: 2, at: 'table' },
+  ];
+  const lib = { type: 'office', length: 500, width: 400, height: 270, wallColor: '#fffacd', budget: 1500000, style: '', doors: [{ wall: 'front', offset: 10, width: 90 }], windows: [], wishes, must: { categories: [], ids: [] } };
+  const ctx = prepare(lib, catalog);
+  assert.deepEqual(ctx.need, { table: 2, shelf: 5, seat: 1 });
+  assert.deepEqual(ctx.short, ['shelf']);
+  assert.ok(checkSet([{ id: catalog.find((i) => i.category === 'sofa').id, qty: 1 }], ctx, 1500000).some((e) => /did not ask/.test(e)));
+  for (const tier of TIERS) {
+    const { lines } = demoSet(ctx, tier);
+    assert.deepEqual(checkSet(lines, ctx, tierCap(tier, lib.budget)), [], tier);
+    const { placements, unplaced } = layoutRoom(ctx.room, toUnits(lines.map((l) => ({ item: ctx.byId.get(l.id), qty: l.qty }))));
+    assert.deepEqual(unplaced, []);
+    assert.equal(findProblems(lib, placements).size, 0);
+    assert.ok(placements.every((p) => p.item.category !== 'sofa'));
+    const seat = placements.find((p) => ['chair', 'armchair'].includes(p.item.category));
+    assert.ok(Math.hypot(seat.x, seat.z) < 60, 'the chair is in the middle');
+    const rows = Object.values(Object.groupBy(placements.filter((p) => p.item.category === 'shelf'), (p) => p.rot)).map((l) => l.length);
+    assert.ok(Math.max(...rows) >= 4, 'four bookcases share a wall');
+  }
+});
+
+test('a wish for something the shop does not sell is reported, not invented', () => {
+  const [h, ...r] = sampleSheet('en');
+  const catalog = buildCatalog(r, guessMapping(h)).items.filter((i) => i.category !== 'shelf');
+  const ctx = prepare({ type: 'office', length: 500, width: 400, height: 270, wallColor: '#ffffff', budget: 1500000, style: '', wishes: [{ kind: 'shelf', qty: 1, fill: true }, { kind: 'table', qty: 1 }], must: {} }, catalog);
+  assert.deepEqual(ctx.short, ['shelf']);
+  assert.deepEqual(ctx.need, { table: 1 });
+  assert.deepEqual(ctx.missingRoles, []);
+});
+
+test('a second coffee table stands beside the middle chair, not behind it', () => {
+  const byName = (w) => catalog('en').find((i) => i.name.includes(w));
+  const r = room({ doors: [], wishes: [{ kind: 'chair', qty: 1, fill: false, at: 'center' }, { kind: 'table', qty: 2, fill: false, at: null }] });
+  const { placements, unplaced } = layoutRoom(r, toUnits([{ item: byName('Uri'), qty: 1 }, { item: byName('Erez'), qty: 2 }]));
+  assert.deepEqual(unplaced, []);
+  const chair = placements.find((p) => p.item.category === 'armchair');
+  const [fx, fz] = { 0: [0, 1], 90: [1, 0], 180: [0, -1], 270: [-1, 0] }[chair.rot];
+  for (const t of placements.filter((p) => p.item.category === 'table')) assert.ok((t.x - chair.x) * fx + (t.z - chair.z) * fz > -5);
+});

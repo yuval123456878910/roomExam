@@ -2,6 +2,7 @@
 // Nothing here trusts an AI reply: every set goes through checkSet().
 
 import { CATEGORIES, harmony, hexToHsl, resolveColor, styleKey, styleMatch } from './domain.js';
+import { readWishes, resolveWishes, wishRole } from './wishes.js';
 import { canHost, fitsRoom, isTableLamp, layoutRoom, roleOf, toUnits } from './layout.js';
 
 export const TIERS = ['value', 'balanced', 'premium'];
@@ -24,7 +25,7 @@ const EXTRAS = {
 const SHARE = { sofa: 0.38, bed: 0.4, highTable: 0.3, lowTable: 0.12, chair: 0.09, cabinet: 0.18, shelf: 0.12, armchair: 0.18, lamp: 0.06, rug: 0.12 };
 
 export const totalOf = (lines, byId) => lines.reduce((sum, l) => sum + byId.get(l.id).price * l.qty, 0);
-const matches = (role, item) => (role === 'table' ? item.category === 'table' : roleOf(item) === role);
+const matches = (role, item) => (role === 'table' ? item.category === 'table' : role === 'seat' ? ['chair', 'armchair'].includes(item.category) : roleOf(item) === role);
 const unitsFor = (role, lines, byId) => lines.reduce((n, l) => n + (matches(role, byId.get(l.id)) ? l.qty : 0), 0);
 
 export function mergeLines(lines) {
@@ -54,7 +55,11 @@ export function prepare(room, catalog) {
   const usable = physical.filter((i) => i.price <= room.budget);
   const byId = new Map(physical.map((i) => [i.id, i]));
 
-  const need = { ...ESSENTIALS[room.type] };
+  // When the customer said what they want, that is the set. Otherwise the usual pieces for the room type.
+  const { wishes, short } = resolveWishes(readWishes(room.wishes), room, usable);
+  const need = wishes.length ? {} : { ...ESSENTIALS[room.type] };
+  for (const w of wishes) need[wishRole(w.kind)] = (need[wishRole(w.kind)] || 0) + w.qty;
+  if (need.seat && need.armchair) need.seat += need.armchair; // an armchair counts as a seat too
   for (const c of room.must?.categories || []) {
     if (c === 'table') {
       if (!need.lowTable && !need.highTable) need.table = 1;
@@ -64,7 +69,9 @@ export function prepare(room, catalog) {
   const mustIds = wanted.filter((id) => byId.has(id));
   const missingMust = wanted.filter((id) => !byId.has(id));
   const missingRoles = Object.keys(need).filter((role) => physical.filter((i) => matches(role, i)).reduce((n, i) => n + i.stock, 0) < need[role]);
-  return { room, usable, physical, byId, excluded, need, mustIds, missingMust, missingRoles };
+  const roles = [...Object.keys(need), 'lamp', 'rug'];
+  const allowed = wishes.length ? (i) => wanted.includes(i.id) || roles.some((r) => matches(r, i)) : () => true;
+  return { room: { ...room, wishes }, short, allowed, usable, physical, byId, excluded, need, mustIds, missingMust, missingRoles };
 }
 
 const canPlace = (ctx, lines) =>
@@ -82,6 +89,7 @@ export function checkSet(lines, ctx, cap) {
     else if (!Number.isInteger(l.qty) || l.qty < 1) errors.push(`${l.id}: quantity must be a whole number of 1 or more`);
     else {
       if (l.qty > item.stock) errors.push(`${l.id}: quantity ${l.qty} is more than the ${item.stock} in stock`);
+      if (!ctx.allowed(item)) errors.push(`${l.id}: the customer did not ask for this kind of furniture`);
       known.push(l);
     }
   }
@@ -270,7 +278,7 @@ export function demoSet(ctx, tier, cheapest = cheapestSet(ctx), others = []) {
     });
     if (!ok) continue;
 
-    for (const extra of EXTRAS[room.type]) {
+    for (const extra of room.wishes.length ? ['lamp', 'rug'] : EXTRAS[room.type]) {
       if (extra === 'chairs') {
         const table = chosen().find((i) => roleOf(i) === 'highTable');
         const line = lines.find((l) => byId.get(l.id).category === 'chair');
@@ -347,6 +355,7 @@ export function cheapestAsSet(ctx, cheapest) {
 export function shortlist(ctx, limit = 90) {
   const roles = new Map();
   for (const item of ctx.usable) {
+    if (!ctx.allowed(item)) continue;
     const r = roleOf(item);
     if (!roles.has(r)) roles.set(r, []);
     roles.get(r).push(item);

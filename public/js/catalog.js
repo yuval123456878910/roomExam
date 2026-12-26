@@ -81,7 +81,7 @@ async function finishImport({ items, invalid }, { keepPhotos = false } = {}) {
   shown = PAGE;
   if (!keepPhotos) clearPhotos();
   Object.assign(state, { catalog: items, invalid, online: [], coloring: false, sets: null, problem: null, notices: [], editing: true, selected: null });
-  state.room.must = { categories: [], ids: [] };
+  Object.assign(state.room, { must: { categories: [], ids: [] }, wishes: [], words: '' });
   if (!items.some((i) => i.style === state.room.style)) state.room.style = '';
   commit();
   await suggestCategories();
