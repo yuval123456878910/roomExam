@@ -48,6 +48,7 @@ test('faults a person would notice are named, so the AI can fix them', () => {
   const side = part({ x: 29, w: 2, h: 180, d: 35, mirror: 'x' });
   assert.match(why([side, part({ w: 60, h: 2, d: 35 })], unit), /shelf boards/);
   assert.ok(readShape({ parts: [side, part({ w: 60, h: 2, d: 35, count: 5, step: 44, along: 'y' })] }, unit));
+  assert.ok(readShape({ parts: [side, part({ w: 60, h: 2, d: 35, count: 5, step: 44 })] }, unit), 'the direction is worked out when the AI leaves it out');
   const over = readShape({ parts: [side, part({ y: 178, w: 60, h: 2, d: 35, count: 9, step: -44, along: 'y' })] }, unit);
   assert.equal(over.parts[1].count, 5, 'copies below the floor are left out');
   assert.match(why([part({ y: 8, w: 180, h: 42, d: 40 }), part({ x: 80, z: 15, w: 4, h: 8, d: 4, mirror: 'xz' }), part({ x: 40, y: 10, z: 18, w: 78, h: 38, d: 2, mirror: 'x' })], { category: 'cabinet', w: 180, d: 40, h: 50 }), /hidden/);

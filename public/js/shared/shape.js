@@ -27,6 +27,9 @@ function readPart(raw, size) {
     axis: oneOf(AXES, raw.axis, 'y'), taper: number(raw.taper, 0.2, 5, 1),
     tilt: number(raw.tilt, -45, 45, 0), splay: number(raw.splay, 0, 40, 0), turn: number(raw.turn, -180, 180, 0),
   };
+  // Copies that would sit inside one another were meant for the thin side: boards go up, slats go sideways.
+  const side = { x: w, y: h, z: d };
+  if (part.count > 1 && Math.abs(part.step) < side[part.along] * 0.9) part.along = AXES.reduce((a, b) => (side[b] < side[a] ? b : a));
   // Copies that would run past the product are left out.
   const [low, high] = { x: [-size.w / 2, size.w / 2], y: [0, size.h], z: [-size.d / 2, size.d / 2] }[part.along];
   const inside = (n) => part[part.along] + part.step * n >= low - 1 && part[part.along] + part.step * n <= high + 1;

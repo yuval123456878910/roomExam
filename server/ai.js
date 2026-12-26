@@ -176,7 +176,7 @@ form:
 Copies:
 - mirror x copies a part to the other side, z copies front to back, xz makes four, as for legs. Give x and z of one only.
 - around makes copies in a circle round the middle: 3 for tripod legs, 5 for a star base.
-- count repeats a part, moved by step cm along x, y or z each time. Shelves: count 5, along y. Seat cushions and slats: along x, with x of the first one.
+- count repeats a part, moved by step cm in the direction of along (x, y or z) each time. Always give all three together. Shelves: count 5, along y. Seat cushions and slats: along x, with x of the first one.
 tilt leans the top towards the back in degrees, for reclined backs. splay is for legs whose foot stands further out than the top: x and z are then the place of the foot.
 Seats: legs, a base, seat cushions with their top at 40 to 47 cm, a back at the rear up to the full height, and arms that are lower than the back unless the look says otherwise.
 Open shelves are separate boards 2 to 3 cm thick between sides or posts at x of plus and minus half the width, never one solid block. Doors and drawer fronts stand 1 to 2 cm ahead of the body, with a gap of 0.5 cm between them, and handles ahead of those.
