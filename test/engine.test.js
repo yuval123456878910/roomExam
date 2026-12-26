@@ -178,6 +178,8 @@ test('a described library gets its shelf wall, a chair in the middle and nothing
   const ctx = prepare(lib, catalog);
   assert.deepEqual(ctx.need, { table: 2, shelf: 5, seat: 1 });
   assert.deepEqual(ctx.short, ['shelf']);
+  const loose = prepare({ ...lib, wishes: [{ kind: 'shelf', qty: 2 }, ...wishes] }, catalog);
+  assert.equal(loose.room.wishes.find((w) => w.fill).qty, 4, 'loose shelves join the wall');
   assert.ok(checkSet([{ id: catalog.find((i) => i.category === 'sofa').id, qty: 1 }], ctx, 1500000).some((e) => /did not ask/.test(e)));
   for (const tier of TIERS) {
     const { lines } = demoSet(ctx, tier);

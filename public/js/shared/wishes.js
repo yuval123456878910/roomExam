@@ -28,7 +28,8 @@ export function resolveWishes(wishes, room, usable) {
     let left = pool.reduce((n, i) => n + i.stock, 0);
     const mine = wishes.filter((w) => w.kind === kind);
     const wall = mine.find((w) => w.fill);
-    const others = mine.filter((w) => w !== wall);
+    // Shelves with no place of their own are part of the full wall, so they do not take stock from it.
+    const others = mine.filter((w) => w !== wall && !(wall && (w.fill || !w.at)));
     const asked = others.reduce((n, w) => n + w.qty, 0) + (wall ? 1 : 0);
     if (!left) {
       short.add(kind);
