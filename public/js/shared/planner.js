@@ -240,6 +240,8 @@ export function demoSet(ctx, tier, cheapest = cheapestSet(ctx), others = []) {
   const { byId, need, room } = ctx;
   const pool = ctx.physical.filter((i) => i.price <= cap);
   const mainRole = Object.keys(need)[0];
+  // Several chairs with no place of their own belong at a table you can sit at.
+  const setsTable = room.wishes.some((w) => w.kind === 'chair' && w.qty > 1 && !w.at);
   const used = (id) => others.filter((set) => set.some((l) => l.id === id)).length;
   const seen = new Set(others.map(signature));
 
@@ -259,7 +261,7 @@ export function demoSet(ctx, tier, cheapest = cheapestSet(ctx), others = []) {
           const room_ = i.w * i.d / (room.length * room.width);
           const off = (i.price - target) / target;
           const priceGap = Math.min(1.5, Math.abs(off)) * (off < 0 ? lean.below : lean.above);
-          return { item: i, score: taste(i, ctx, style, mates) - priceGap - Math.max(0, room_ - 0.18) * 6 - used(i.id) * (role === mainRole ? 0.6 : 0.3) - misfit(i, room.type) };
+          return { item: i, score: taste(i, ctx, style, mates) - priceGap - Math.max(0, room_ - 0.18) * 6 - used(i.id) * (role === mainRole ? 0.6 : 0.3) - misfit(i, room.type) - (role === 'table' && setsTable && roleOf(i) === 'lowTable' ? 2 : 0) };
         })
         .sort((a, b) => b.score - a.score || a.item.price - b.item.price);
     };

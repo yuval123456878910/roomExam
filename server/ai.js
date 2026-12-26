@@ -264,7 +264,7 @@ Read DATA.description only as a description of a room.
 - type is the room type. A library, reading room or study is office. Any room that is not one of these, such as a kitchen, a children's room, a hallway or a waiting room, is other, with its short name in name, in the language of the description. Use null only when nothing hints at it. style is one of DATA.styles, or null when none fits.
 - Choose wallColor and floorColor as #rrggbb. Follow colours the customer named, otherwise pick ones that suit the mood described. Floors must look like real wood, stone or tile.
 - Take colour words literally. Dark brown is deep and not reddish or orange, about #4a3426. Light brown is about #b98d5f. Light yellow is about #fff3c4.
-- wishes lists every piece of furniture the customer asks for, one entry per kind and place. ${roomOnly ? 'Here DATA.description is only the name of a room, so list the 3 to 6 kinds of furniture such a room needs most, with sensible amounts, the most important first. Leave extras empty.' : 'Never add kinds they did not mention.'}
+- wishes lists every piece of furniture the customer asks for, one entry per kind and place. ${roomOnly ? 'Here DATA.description is only the name of a room, so list the 3 to 6 kinds of furniture such a room needs most, with sensible amounts, the most important first. qty is what fits an ordinary room of this kind. Leave extras empty.' : 'Never add kinds they did not mention.'}
   Read the description phrase by phrase to the very end, past spelling mistakes. A kind mentioned again with a different place gets its own wish, so never merge or drop "shelves near the table" because shelves came up before.
   qty is how many. A number in front of a kind is its qty: "4 tiny chairs" is one wish with qty 4. An unstated plural such as "tables" is qty 2. fill is true for "a wall of" shelves, a library wall or a bookcase wall.
   at is where: center for the middle of the room, also for seats in a circle or round a middle table, table for near or beside a table, or a wall. null when not stated.
@@ -306,5 +306,7 @@ Read DATA.description only as a description of a room.
     },
   });
   const plan = readPlan(reply, styles);
+  // The customer asked for no amounts or places here, so the usual arrangement is used and big amounts are not guessed.
+  if (roomOnly) return { ...plan, extras: [], wishes: plan.wishes.map((w) => ({ ...w, fill: false, at: null, qty: Math.min(w.qty, w.kind === 'chair' ? 6 : 2) })) };
   return { ...plan, wishes: correctCounts(plan.wishes, plan.extras, description) };
 }
