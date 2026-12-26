@@ -38,6 +38,12 @@ const he = {
   suggesting: 'מזהים קטגוריות…', suggested: 'הקטגוריות המודגשות הן הצעה לפי השם והתמונה. כדאי לעבור עליהן ולתקן.', unset: 'פריטים בלי קטגוריה: {n}. הם לא ייכנסו לסטים.', chooseCategory: 'בחרו קטגוריה',
   photosMatched: 'תמונות שהותאמו למוצרים: {n}.', photosUnmatched: 'לא נמצא מוצר עבור: {names}.', photosFailed: 'לא ניתן לקרוא: {names}.', storageFull: 'אין מקום לשמור את כל התמונות בלשונית. אחרי רענון הדף צריך להעלות אותן שוב.',
   photosMissing: 'תמונות שחסרות או לא נטענו: {n}', photosMissingHint: 'העלו קבצים ששמם זהה לשם בעמודת התמונה.', showMore: 'עוד מוצרים', noMatch: 'אין מוצרים שמתאימים לחיפוש.', replaceSheet: 'קובץ אחר', serverError: 'השרת לא הצליח לטפל בבקשה.',
+  floorColor: 'צבע הרצפה', roomColors: 'צבעי החדר', done: 'סיום', colorIdeas: 'מתאים לריהוט', colorWish: 'מה הלקוח אוהב?', askAi: 'הצעות מה-AI', thinking: 'חושב…',
+  colorsDown: 'ה-AI לא החזיר צבעים כרגע. אפשר לבחור צבע ידנית.', tooMany: 'יותר מדי בקשות. נסו שוב בעוד כמה דקות.',
+  needAiMissing: 'לזה צריך את ה-AI, ולא הוגדר מפתח Gemini בשרת. הוסיפו GEMINI_API_KEY בהגדרות Environment ב-Render.', needAiBroken: 'לזה צריך את ה-AI, ומפתח Gemini שבשרת לא עובד כרגע. בדקו את GEMINI_API_KEY בהגדרות Environment ב-Render.',
+  searchOnline: 'חיפוש באינטרנט', onlineQuery: 'מה מחפשים?', searchingOnline: 'מחפשים בחנויות באינטרנט…', noOnline: 'לא נמצאו מוצרים עם קישור לחנות. נסו לתאר אחרת.', noPrice: 'לא נמצא מחיר', noSize: 'לא נמצאו מידות מלאות',
+  onlineDown: 'החיפוש באינטרנט לא זמין כרגע. ייתכן שמפתח Gemini לא כולל חיפוש Google, או שהמכסה נגמרה.', onlineLimit: 'הגעתם למגבלת החיפושים. נסו שוב מאוחר יותר.',
+  checkPage: 'ה-AI קרא את הפרטים, והוא יכול לטעות. בדקו מחיר, מידות ומלאי באתר החנות:', itemPrice: 'מחיר (₪)', depth: 'עומק (ס״מ)', itemNeeds: 'צריך למלא מחיר ומידות בס״מ.', itemTooBig: 'הפריט לא נכנס לחדר.',
 };
 
 const en = {
@@ -80,6 +86,12 @@ const en = {
   suggesting: 'Suggesting categories…', suggested: 'Highlighted categories are suggestions based on the name and photo. Check them and correct any mistakes.', unset: 'Items without a category: {n}. They will be left out of sets.', chooseCategory: 'Choose category',
   photosMatched: 'Photos matched to products: {n}.', photosUnmatched: 'No product found for: {names}.', photosFailed: 'Could not read: {names}.', storageFull: 'This tab has no space to keep all the photos. After a page refresh you will need to upload them again.',
   photosMissing: 'Photos missing or not loaded: {n}', photosMissingHint: 'Upload files named exactly as in the photo column.', showMore: 'More products', noMatch: 'No products match the search.', replaceSheet: 'Another file', serverError: 'The server could not handle the request.',
+  floorColor: 'Floor colour', roomColors: 'Room colours', done: 'Done', colorIdeas: 'Goes with the furniture', colorWish: 'What does the customer like?', askAi: 'Ask the AI', thinking: 'Thinking…',
+  colorsDown: 'The AI did not return colours. You can still choose one yourself.', tooMany: 'Too many requests. Try again in a few minutes.',
+  needAiMissing: 'This needs the AI, and the server has no Gemini key. Add GEMINI_API_KEY under Environment in Render.', needAiBroken: 'This needs the AI, and the Gemini key on the server is not working right now. Check GEMINI_API_KEY under Environment in Render.',
+  searchOnline: 'Search online', onlineQuery: 'What are you looking for?', searchingOnline: 'Searching online shops…', noOnline: 'No products with a shop link were found. Try describing it differently.', noPrice: 'No price found', noSize: 'Full size not found',
+  onlineDown: 'Online search is not available right now. The Gemini key may not include Google Search, or its quota is used up.', onlineLimit: 'The search limit was reached. Try again later.',
+  checkPage: 'The AI read these details and can be wrong. Check price, size and stock on the shop’s page:', itemPrice: 'Price (₪)', depth: 'Depth (cm)', itemNeeds: 'Fill in the price and the size in cm.', itemTooBig: 'This item does not fit the room.',
 };
 
 const words = { he, en };

@@ -17,7 +17,7 @@ A web app for furniture shops. A salesperson enters a room and a budget, and the
 
 A changed variable takes effect after a redeploy.
 
-The site has no password. Anyone with the link can open it and use the Gemini quota, up to 40 set requests and 120 category requests per address every 10 minutes. Set a spending limit on the key in Google AI Studio.
+The site has no password. Anyone with the link can open it and use the Gemini quota, up to 40 set, 120 category, 30 colour and 15 online search requests per address every 10 minutes, and 200 online searches a day for the whole site. Set a spending limit on the key in Google AI Studio.
 
 ## Run locally
 
@@ -60,6 +60,12 @@ A table up to 62 cm high counts as a coffee table. A higher one counts as a dini
 Code removes items that are out of stock, too large or over budget. Gemini then sees only what is left and judges colour, style and what goes together. Code checks every reply: products exist, stock covers the quantity, the total is within 75%, 90% or 100% of the budget, the room's essentials are there, and everything fits on the floor. One failed check gets one retry with the error. After that the Demo mode rules build the set.
 
 Essentials: living room, sofa and coffee table. Bedroom, bed and cabinet. Dining room, table and two chairs. Office, desk and chair.
+
+## Online search and room colours
+
+**Search online** is in the Add item and Swap dialogs. Gemini searches Google and returns products with a link to each shop. The salesperson checks the price and size on the shop's page before the item enters the set, and fills in anything that was not found. Online items show the shop's name in the quote, their stock is not known, and building new sets clears them. Google charges for searches beyond its free allowance, and some models search only on a paid plan.
+
+**Room colours** changes the walls and floor while the 3D room is on screen. It suggests colours that suit the furniture, and with the AI on it can also follow a request.
 
 ## Files
 

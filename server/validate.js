@@ -1,4 +1,5 @@
 import { CATEGORIES, ROOM_TYPES, WALLS, clean } from '../public/js/shared/domain.js';
+import { DEFAULT_FLOOR, isHex } from '../public/js/shared/colors.js';
 
 export class BadInput extends Error {}
 const fail = (field) => {
@@ -30,6 +31,7 @@ export function readRoom(raw) {
     width,
     height: num(raw.height, 180, 600, 'room.height'),
     wallColor: typeof raw.wallColor === 'string' && /^#[0-9a-f]{6}$/i.test(raw.wallColor) ? raw.wallColor.toLowerCase() : fail('room.wallColor'),
+    floorColor: raw.floorColor === undefined ? DEFAULT_FLOOR : isHex(raw.floorColor) ? raw.floorColor.toLowerCase() : fail('room.floorColor'),
     budget: int(raw.budget, 100, 1_000_000_000, 'room.budget'),
     style: text(raw.style, 40, 'room.style'),
     doors: list(raw.doors, 4, 'room.doors').map((o) => opening(o, 'room.doors')),
@@ -81,3 +83,15 @@ export function readNames(raw, max) {
   if (!Array.isArray(raw) || !raw.length || raw.length > max) fail('items');
   return raw.map((i) => ({ id: id(i?.id, 'items.id'), name: text(i?.name, 120, 'items.name') || fail('items.name') }));
 }
+
+// What already stands in the room: enough to match colours and style.
+export function readPieces(raw) {
+  return list(raw, 24, 'pieces').map((p) => ({
+    kind: CATEGORIES.includes(p?.category) ? p.category : fail('pieces'),
+    color: text(p.color, 40, 'pieces'),
+    style: text(p.style, 40, 'pieces'),
+  }));
+}
+
+export const readText = (raw, field) => text(raw, 120, field);
+export const readCategory = (raw) => (CATEGORIES.includes(raw) ? raw : fail('category'));

@@ -4,6 +4,7 @@ import { applyLanguage, lang, t } from './i18n.js';
 import { loadState, saveState, state } from './state.js';
 import { photosForAi } from './photos.js';
 import { onCatalogChange, render as renderCatalog } from './catalog.js';
+import { renderColors } from './colors.js';
 import { renderRoomForm, roomErrors } from './room-form.js';
 import { activeSet, moveUnit, renderCard, renderResults, select, setHooks } from './results.js';
 import { TIERS, checkSet, cheapestAsSet, fillWithRules, outline, prepare, shortlist, tierCap } from './shared/planner.js';
@@ -31,9 +32,29 @@ function refreshStage() {
   renderCard();
 }
 
+// A reason that praises the old wall colour is no longer true.
+function dropWallReasons() {
+  for (const set of Object.values(state.sets)) for (const l of set.lines) if (l.reason && /קיר|\bwall/i.test(`${l.reason.he} ${l.reason.en}`)) l.reason = null;
+}
+
 function refresh() {
   if (state.editing) renderRoomForm($('panel'), { changed: refreshStage, build });
-  else renderResults($('panel'));
+  else if (state.coloring && activeSet()) {
+    renderColors($('panel'), {
+      set: activeSet(),
+      items: activeSet().placements.map((p) => p.item),
+      changed() {
+        dropWallReasons();
+        saveState();
+        refreshStage();
+      },
+      done() {
+        state.coloring = false;
+        refresh();
+        $('room-colors')?.focus();
+      },
+    });
+  } else renderResults($('panel'));
   refreshStage();
 }
 
@@ -61,7 +82,7 @@ async function build() {
   building = true;
   const room = structuredClone(state.room);
   $('build').disabled = true;
-  Object.assign(state, { sets: null, problem: null, notices: [], selected: null });
+  Object.assign(state, { sets: null, online: [], coloring: false, problem: null, notices: [], selected: null });
   refreshStage();
   await new Promise((done) => {
     setTimeout(done, 30); // let the loading state paint
@@ -164,6 +185,12 @@ for (const b of document.querySelectorAll('[data-lang-toggle]')) {
 setHooks({
   viewer: () => viewer,
   refresh,
+  editColors() {
+    state.coloring = true;
+    state.selected = null;
+    refresh();
+    $('colors-done')?.focus();
+  },
   editRoom() {
     state.editing = true;
     state.selected = null;

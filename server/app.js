@@ -6,8 +6,8 @@ import express from 'express';
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { createGemini, GeminiError } from './gemini.js';
-import { buildSets, suggestCategories } from './ai.js';
-import { BadInput, readImages, readItems, readNames, readRoom } from './validate.js';
+import { buildSets, searchOnline, suggestCategories, suggestRoomColors } from './ai.js';
+import { BadInput, readCategory, readImages, readItems, readNames, readPieces, readRoom, readText } from './validate.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pub = path.join(root, 'public');
@@ -79,6 +79,15 @@ export function createApp({ env = process.env, gemini } = {}) {
     const items = readNames(req.body?.items, 20);
     const images = readImages(req.body?.images, new Set(items.map((i) => i.id)), 20);
     res.json({ categories: await suggestCategories({ gemini: ai, items, images }) });
+  });
+  api.post('/colors', limit(10, 30), express.json({ limit: '20kb' }), async (req, res) => {
+    const room = readRoom(req.body?.room);
+    res.json({ colors: await suggestRoomColors({ gemini: ai, room, pieces: readPieces(req.body?.pieces), wish: readText(req.body?.wish, 'wish') }) });
+  });
+  // Google charges for searches, so there is also one daily limit for the whole site.
+  api.post('/online', limit(10, 15), limit(24 * 60, 200, { keyGenerator: () => 'site' }), express.json({ limit: '20kb' }), async (req, res) => {
+    const room = readRoom(req.body?.room);
+    res.json(await searchOnline({ gemini: ai, room, category: readCategory(req.body?.category), query: readText(req.body?.query, 'query'), pieces: readPieces(req.body?.pieces) }));
   });
 
   api.use((_req, res) => res.status(404).json({ error: 'not_found' }));

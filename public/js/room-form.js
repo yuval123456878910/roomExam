@@ -1,10 +1,10 @@
 import { $, button, el } from './dom.js';
+import { colorRow } from './colors.js';
 import { t } from './i18n.js';
 import { saveState, state } from './state.js';
 import { CATEGORIES, ROOM_TYPES, WALLS } from './shared/domain.js';
 import { wallLength } from './shared/layout.js';
 
-const SWATCHES = ['#ffffff', '#e9e2d6', '#cbc4b5', '#c7b3b3', '#999896', '#8f5956'];
 let open = {}; // which <details> stay open between renders
 
 export function roomErrors(room) {
@@ -39,16 +39,6 @@ export function renderRoomForm(root, { changed, build }) {
     } });
     return el('div', {}, el('label', { htmlFor: input.id }, t(key)), key === 'budget' ? el('div', { className: 'money' }, input) : input);
   };
-
-  const picker = el('input', { type: 'color', id: 'wall-color', value: room.wallColor, 'aria-label': t('otherColor'), oninput: (e) => {
-    room.wallColor = e.target.value;
-    for (const s of swatches) s.setAttribute('aria-pressed', 'false');
-    update();
-  } });
-  const swatches = SWATCHES.map((c) => button('', () => {
-    room.wallColor = c;
-    redraw();
-  }, { className: 'swatch', css: { '--c': c }, 'aria-label': c, 'aria-pressed': String(room.wallColor === c) }));
 
   const opening = (kind, o) => {
     const field = (key, label) => {
@@ -123,7 +113,8 @@ export function renderRoomForm(root, { changed, build }) {
       }, { 'aria-pressed': String(room.type === type) }))),
       number('budget', 100),
       el('div', { className: 'trio' }, number('length'), number('width'), number('height')),
-      el('div', {}, el('label', { htmlFor: 'wall-color' }, t('wallColor')), el('div', { className: 'colors' }, swatches, picker)),
+      colorRow('wallColor', update),
+      colorRow('floorColor', update),
       el('div', {}, el('label', { htmlFor: 'room-style' }, t('style')), style),
       el('div', {}, el('label', { htmlFor: 'room-must' }, t('mustHave')), must,
         room.must.categories.length + room.must.ids.length

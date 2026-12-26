@@ -7,11 +7,12 @@ const m = (cm) => cm / 100;
 const BACKDROP = '#7a746d';
 const RED = new THREE.Color('#d0231b');
 
-function floorTexture() {
+function floorTexture(color) {
   const c = document.createElement('canvas');
   c.width = c.height = 512;
   const g = c.getContext('2d');
-  const tones = ['#c2a27e', '#bb9a75', '#c7a985', '#bf9e79', '#c5a581'];
+  const tone = (shift) => `rgb(${[1, 3, 5].map((i) => Math.min(255, Math.max(0, parseInt(color.slice(i, i + 2), 16) + shift))).join(' ')})`;
+  const tones = [0, -8, 6, -4, 3].map(tone);
   const row = 64;
   for (let y = 0; y < 8; y++) {
     const shift = (y * 197) % 512;
@@ -113,7 +114,7 @@ export class Viewer {
     const W = m(room.width);
     const H = m(room.height);
 
-    const map = floorTexture();
+    const map = floorTexture(room.floorColor);
     map.repeat.set(L / 1.6, W / 1.6);
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(L, W), new THREE.MeshStandardMaterial({ map, roughness: 0.8 }));
     floor.rotation.x = -Math.PI / 2;

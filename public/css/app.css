@@ -48,6 +48,7 @@ input[type=color] { padding: 3px; width: 64px; }
 input[type=number] { font-variant-numeric: tabular-nums; }
 input[aria-invalid=true] { border-color: var(--alert); box-shadow: inset 0 0 0 1px var(--alert); }
 label { display: block; font-weight: 700; margin-bottom: 4px; }
+a { color: inherit; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
 .field-error { color: var(--alert); }
 .field-error:empty { display: none; }
 .file { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin: 0; padding: 0 16px; border: 1px solid var(--clay); border-radius: 3px; cursor: pointer; font-weight: 400; background: var(--paper); }
@@ -97,6 +98,10 @@ label { display: block; font-weight: 700; margin-bottom: 4px; }
 .colors { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .swatch { width: 36px; min-height: 44px; padding: 0; border-color: var(--steel); background: var(--c); }
 .swatch[aria-pressed=true] { outline: 3px solid var(--slate); outline-offset: 1px; }
+.pairs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 8px; }
+.pair { min-height: 88px; padding: 0; border-color: var(--steel); background: linear-gradient(var(--wall) 0 62%, var(--floor) 62%); }
+.pair[aria-pressed=true] { outline: 3px solid var(--slate); outline-offset: 1px; }
+.ask { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .money { position: relative; }
 .money input { padding-inline-start: 32px; font-size: 20px; font-weight: 700; min-height: 52px; }
 .money::before { content: "₪"; position: absolute; inset-inline-start: 12px; top: 50%; transform: translateY(-50%); font-size: 20px; }
@@ -126,6 +131,7 @@ label { display: block; font-weight: 700; margin-bottom: 4px; }
 .note.bad { background: var(--brick-dark); color: #fff; }
 .lines > li { padding: 14px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 4px 12px; }
 .lines > li:first-child { padding-top: 0; }
+.lines a { justify-self: start; }
 .lines .pic { grid-row: span 4; padding: 0; width: 76px; height: 76px; border-color: var(--plaster); overflow: hidden; }
 .lines img { width: 100%; height: 100%; object-fit: contain; display: block; background: #fff; }
 .lines .meta { display: flex; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }
@@ -140,7 +146,8 @@ label { display: block; font-weight: 700; margin-bottom: 4px; }
 .exports { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .exports button { padding: 4px 6px; line-height: 1.2; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 20px; }
-.panel-head button { margin-inline-end: -8px; }
+.panel-head h2 { margin-inline-end: auto; }
+.panel-head button:last-child { margin-inline-end: -8px; }
 
 /* catalog */
 .catalog-view { overflow: auto; padding: 28px clamp(16px, 4vw, 48px) 64px; }
@@ -179,7 +186,12 @@ dialog::backdrop { background: rgb(47 51 51 / .6); }
 .options li { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .options img { width: 76px; height: 76px; object-fit: contain; border: 1px solid var(--line); background: #fff; }
 .options .meta { display: flex; flex-wrap: wrap; gap: 0 16px; font-variant-numeric: tabular-nums; }
-.dialog-body > select { margin-top: 12px; }
+.add-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 12px; }
+.to-online { margin-top: 12px; }
+.options.online li { grid-template-columns: minmax(0, 1fr) auto; }
+.online-search { display: grid; grid-template-columns: 180px minmax(0, 1fr) auto; gap: 8px; align-items: end; padding: 12px 0; }
+.online-form { padding-top: 12px; }
+.google { margin-top: 16px; }
 
 .copy { width: 100%; padding: 12px; font: inherit; border: 1px solid var(--clay); border-radius: 3px; }
 .form summary { cursor: pointer; font-weight: 700; min-height: 44px; display: list-item; padding: 10px 0; }
@@ -197,6 +209,7 @@ dialog::backdrop { background: rgb(47 51 51 / .6); }
   .choices button { padding: 0 4px; }
 }
 @media (max-width: 560px) {
+  .online-search { grid-template-columns: minmax(0, 1fr); }
   .brand { display: none; }
   .bar { padding: 0; }
   .bar button { padding: 0 10px; }

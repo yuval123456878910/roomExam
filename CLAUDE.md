@@ -11,6 +11,7 @@
 - `npm test` runs everything. Prices are integers in agorot, sizes are cm.
 - `public/js/shared/` runs in both Node and the browser: no DOM, no Node APIs.
 - The Gemini key is read only in `server/app.js` and used only in `server/gemini.js`. Never send it to the browser or log it.
-- Every AI reply must pass `checkSet()` before it is used.
+- Every AI set must pass `checkSet()` before it is used. Colours pass `checkColors()` and online products pass `readFound()`.
+- Online products: links come only from Google's source list, missing prices and sizes stay empty, and results are not stored apart from the item a person picks.
 - Every interface string goes in both languages in `public/js/i18n.js`.
 - Colours come from the palette variables at the top of `public/css/app.css`.

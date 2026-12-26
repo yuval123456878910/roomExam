@@ -176,6 +176,8 @@ Short and direct, as one colleague to another. Buttons say what happens. An erro
 - **Primary button:** one per screen.
 - **Tabs:** the three sets, each with its total.
 - **Item row:** photo, name, size, price, reason, quantity, swap and remove.
+- **Colour pair:** wall over floor in one tile, split by a hard edge. Colours change in the room at once.
+- **Online product:** always with a link to its shop, in lists, sets and dialogs. Google's search suggestions stay as Google made them.
 - **Product card:** over the room, for the selected piece. It must not cover more of the room than it needs.
 
 ## Do's and Don'ts

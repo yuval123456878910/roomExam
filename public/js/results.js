@@ -1,12 +1,14 @@
 import { $, button, el, openDialog, saveFile, toast } from './dom.js';
 import { t } from './i18n.js';
 import { itemsById, saveState, state } from './state.js';
+import { openOnline, shopLink } from './online.js';
+import { maxQty } from './shared/online.js';
 import { photoImg, settle } from './photos.js';
 import { CATEGORIES, formatMoney, formatSize } from './shared/domain.js';
 import { TIERS, tierCap, totalOf } from './shared/planner.js';
 import { clampToRoom, findProblems, fitsRoom, footprint, pairCollides, placeOne, roleOf } from './shared/layout.js';
 
-let hooks; // { viewer(), refresh(), editRoom() }
+let hooks; // { viewer(), refresh(), editRoom(), editColors() }
 export const setHooks = (h) => {
   hooks = h;
 };
@@ -39,7 +41,7 @@ function putUnit(set, item) {
 
 function addUnit(set, item) {
   const line = set.lines.find((l) => l.id === item.id);
-  if ((line?.qty || 0) >= item.stock) return false;
+  if ((line?.qty || 0) >= maxQty(item)) return false;
   if (line) line.qty += 1;
   else set.lines.push({ id: item.id, qty: 1, reason: null });
   state.selected = putUnit(set, item);
@@ -115,6 +117,8 @@ function optionList(items, label, choose, note) {
     button(label, () => choose(item)))));
 }
 
+const setItems = (set) => set.placements.map((p) => p.item);
+
 function openSwap(set, id) {
   const line = set.lines.find((l) => l.id === id);
   const current = itemsById().get(id);
@@ -122,10 +126,12 @@ function openSwap(set, id) {
   const options = state.catalog
     .filter((i) => i.id !== id && i.category === current.category && usable(i) && i.stock - taken(i) >= line.qty)
     .sort((a, b) => Number(roleOf(b) === roleOf(current)) - Number(roleOf(a) === roleOf(current)) || Math.abs(a.price - current.price) - Math.abs(b.price - current.price));
-  const close = openDialog(t('swapTitle', { name: current.name }), optionList(options, t('pick'), (item) => {
+  const swap = (item) => {
     close();
     swapLine(set, id, item);
-  }, t('noSwap')));
+  };
+  const online = button(t('searchOnline'), () => openOnline({ category: current.category, items: setItems(set), label: t('swap'), choose: swap }), { className: 'to-online' });
+  const close = openDialog(t('swapTitle', { name: current.name }), el('div', {}, online, optionList(options, t('pick'), swap, t('noSwap'))));
 }
 
 function openAdd(set) {
@@ -135,12 +141,14 @@ function openAdd(set) {
     const items = state.catalog
       .filter((i) => usable(i) && (!select.value || i.category === select.value) && i.stock > (set.lines.find((l) => l.id === i.id)?.qty || 0))
       .sort((a, b) => a.price - b.price);
-    box.replaceChildren(optionList(items, t('add'), (item) => {
-      close();
-      if (addUnit(set, item) && !findProblems(state.room, set.placements).size) toast(t('added', { name: item.name }));
-    }, t('noItems')));
+    box.replaceChildren(optionList(items, t('add'), add, t('noItems')));
   };
-  const close = openDialog(t('addItem'), el('div', {}, select, box));
+  const add = (item) => {
+    close();
+    if (addUnit(set, item) && !findProblems(state.room, set.placements).size) toast(t('added', { name: item.name }));
+  };
+  const online = button(t('searchOnline'), () => openOnline({ items: setItems(set), label: t('add'), choose: add }), { id: 'add-online' });
+  const close = openDialog(t('addItem'), el('div', {}, el('div', { className: 'add-tools' }, select, online), box));
   fill();
 }
 
@@ -158,7 +166,7 @@ async function printQuote(set) {
   const scene = await hooks.viewer()?.capture(true);
   const cells = (l) => {
     const i = byId.get(l.id);
-    return el('tr', {}, el('td', {}, photoImg(i)), el('td', {}, el('bdi', {}, i.name)), el('td', { className: 'num' }, formatSize(i)), el('td', { className: 'num' }, formatMoney(i.price)), el('td', { className: 'num' }, String(l.qty)), el('td', { className: 'num' }, formatMoney(i.price * l.qty)));
+    return el('tr', {}, el('td', {}, photoImg(i)), el('td', {}, el('bdi', {}, i.name), i.online ? [' (', el('bdi', {}, i.shop), ')'] : null), el('td', { className: 'num' }, formatSize(i)), el('td', { className: 'num' }, formatMoney(i.price)), el('td', { className: 'num' }, String(l.qty)), el('td', { className: 'num' }, formatMoney(i.price * l.qty)));
   };
   const sheet = $('quote');
   sheet.replaceChildren(
@@ -185,7 +193,7 @@ export function whatsappText(set) {
     `*${roomText()}*`,
     ...set.lines.map((l) => {
       const i = byId.get(l.id);
-      return `• ${i.name}${l.qty > 1 ? ` ×${l.qty}` : ''}, ${formatSize(i)}, ${formatMoney(i.price * l.qty)}`;
+      return `• ${i.name}${i.online ? ` (${i.shop})` : ''}${l.qty > 1 ? ` ×${l.qty}` : ''}, ${formatSize(i)}, ${formatMoney(i.price * l.qty)}`;
     }),
     `*${t('total')}: ${formatMoney(total(set))}*`,
   ].join('\n');
@@ -212,7 +220,7 @@ function noticeText(n) {
 export function renderResults(root) {
   const set = activeSet();
   const byId = itemsById();
-  const head = el('div', { className: 'panel-head' }, el('h2', {}, t(state.room.type)), button(t('editRoom'), hooks.editRoom, { className: 'quiet', id: 'edit-room' }));
+  const head = el('div', { className: 'panel-head' }, el('h2', {}, t(state.room.type)), set ? button(t('roomColors'), hooks.editColors, { className: 'quiet', id: 'room-colors' }) : null, button(t('editRoom'), hooks.editRoom, { className: 'quiet', id: 'edit-room' }));
   const notices = state.notices.map((n) => el('p', { className: 'note' }, noticeText(n)));
 
   if (!set) {
@@ -259,12 +267,13 @@ export function renderResults(root) {
       el('h3', {}, el('bdi', {}, i.name)),
       el('div', { className: 'meta' }, el('span', {}, formatSize(i)), el('strong', {}, formatMoney(i.price * l.qty))),
       l.reason ? el('p', { className: 'reason' }, l.reason[document.documentElement.lang] || l.reason.he || l.reason.en) : null,
+      i.online ? shopLink(i) : null,
       bad ? el('p', { className: 'problem' }, t(PROBLEM_TEXT[bad])) : null,
       el('div', { className: 'controls' },
         el('div', { className: 'step' },
           button('−', () => removeUnit(set, units.at(-1).uid), { 'aria-label': `${t('less')} ${i.name}`, disabled: l.qty <= 1 }),
           el('output', {}, String(l.qty)),
-          button('+', () => addUnit(set, i), { 'aria-label': `${t('more')} ${i.name}`, disabled: l.qty >= i.stock })),
+          button('+', () => addUnit(set, i), { 'aria-label': `${t('more')} ${i.name}`, disabled: l.qty >= maxQty(i) })),
         button(t('swap'), () => openSwap(set, l.id), { 'data-swap': l.id }),
         button(t('remove'), () => removeLine(set, l.id), { className: 'quiet' })));
   };
