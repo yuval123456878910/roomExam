@@ -47,7 +47,7 @@ export function lightThinking(model) {
   return {};
 }
 
-export function createGemini({ apiKey, model, fetchImpl = fetch, log = console.warn, now = Date.now }) {
+export function createGemini({ apiKey, model, fetchImpl = fetch, log = console.warn, now = Date.now, patience = 5000 }) {
   const key = (apiKey || '').trim();
   const fixed = (model || '').trim().replace(/^models\//, '');
   let models = null;
@@ -55,14 +55,14 @@ export function createGemini({ apiKey, model, fetchImpl = fetch, log = console.w
   let checking = null;
   const rests = new Map(); // task and model -> until when it is tried last
 
-  async function call(path, body, timeout) {
+  async function call(path, body, timeout, cancel) {
     let res;
     try {
       res = await fetchImpl(`${HOST}${path}`, {
         method: body ? 'POST' : 'GET',
         headers: { 'x-goog-api-key': key, ...(body ? { 'content-type': 'application/json' } : {}) },
         body: body ? JSON.stringify(body) : undefined,
-        signal: AbortSignal.timeout(timeout),
+        signal: cancel ? AbortSignal.any([AbortSignal.timeout(timeout), cancel]) : AbortSignal.timeout(timeout),
       });
     } catch (e) {
       throw new GeminiError(e?.name === 'TimeoutError' ? 'slow' : 'unreachable');
@@ -113,29 +113,58 @@ export function createGemini({ apiKey, model, fetchImpl = fetch, log = console.w
     }
   }
 
-  // Tries models in order until one answers. The whole wait stays under the given limit.
-  async function firstAnswer(task, body, { tries, each, total, giveUp }, read) {
+  // Asks models in order and returns the first good answer. The next model starts when one fails,
+  // or alongside it after `patience`. The whole wait stays under `total`.
+  async function firstAnswer(task, body, { tries, each, total, patience = Infinity, giveUp }, read) {
     const names = modelOrder(await modelList(), (n) => rests.get(task + n) > now()).slice(0, tries);
     const end = now() + total;
-    let last;
-    for (const name of names) {
-      const started = now();
-      if (end - started < 5000) break;
-      try {
-        const generationConfig = { ...body.generationConfig, ...lightThinking(name) };
-        const data = await call(`/models/${encodeURIComponent(name)}:generateContent`, { ...body, generationConfig }, Math.min(each, end - started));
-        const answer = read(data);
-        rests.delete(task + name);
-        return answer;
-      } catch (e) {
-        last = e;
-        if (['quota', 'busy', 'slow', 'no_model'].includes(e.reason)) rests.set(task + name, now() + 5 * 60_000);
-        log(`Gemini ${task} with ${name}: ${e.reason || 'error'}${e.limit ? ` (${e.limit})` : ''} after ${Math.round((now() - started) / 1000)}s`);
-        if (giveUp.includes(e.reason)) break;
-      }
+    const cancel = new AbortController();
+    const running = new Map(); // model -> when it started
+    const rest = (name) => rests.set(task + name, now() + 5 * 60_000);
+    let timer;
+    try {
+      return await new Promise((resolve, reject) => {
+        let last;
+        const next = () => {
+          clearTimeout(timer);
+          const name = end - now() < 5000 ? null : names.shift();
+          if (!name) {
+            if (!running.size) reject(last);
+            return;
+          }
+          const started = now();
+          running.set(name, started);
+          if (patience < Infinity) timer = setTimeout(next, patience);
+          const generationConfig = { ...body.generationConfig, ...lightThinking(name) };
+          call(`/models/${encodeURIComponent(name)}:generateContent`, { ...body, generationConfig }, Math.min(each, end - started), cancel.signal)
+            .then(read)
+            .then((answer) => {
+              if (cancel.signal.aborted) return;
+              running.delete(name);
+              rests.delete(task + name);
+              // Whoever is still thinking after a later model answered goes last for a while.
+              for (const [other, since] of running) if (since < started) rest(other);
+              resolve(answer);
+            })
+            .catch((e) => {
+              if (cancel.signal.aborted) return;
+              last = e;
+              running.delete(name);
+              if (['quota', 'busy', 'slow', 'no_model'].includes(e.reason)) rest(name);
+              log(`Gemini ${task} with ${name}: ${e.reason || 'error'}${e.limit ? ` (${e.limit})` : ''} after ${Math.round((now() - started) / 1000)}s`);
+              if (giveUp.includes(e.reason)) reject(e);
+              else next();
+            });
+        };
+        next();
+      });
+    } catch (e) {
+      if (e.reason === 'bad_key') health = { value: { configured: true, working: false }, until: now() + 60_000 };
+      throw e;
+    } finally {
+      clearTimeout(timer);
+      cancel.abort();
     }
-    if (last.reason === 'bad_key') health = { value: { configured: true, working: false }, until: now() + 60_000 };
-    throw last;
   }
 
   return {
@@ -174,7 +203,7 @@ export function createGemini({ apiKey, model, fetchImpl = fetch, log = console.w
         contents: [{ role: 'user', parts }],
         generationConfig: { responseMimeType: 'application/json', responseSchema: schema },
       };
-      return firstAnswer('json', body, { tries: 4, each: 18_000, total: 50_000, giveUp: ['bad_key', 'unreachable', 'bad_reply'] }, (data) => {
+      return firstAnswer('json', body, { tries: 7, each: 30_000, total: 50_000, patience, giveUp: ['bad_key', 'unreachable', 'bad_reply'] }, (data) => {
         const text = (data.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
         try {
           return JSON.parse(text);

@@ -293,3 +293,17 @@ test('a described room is read, limited to real values and merged with the form'
   assert.equal((await web('/api/plan', { description: ' ', styles: [] })).status, 400);
   assert.equal((await web('/api/plan', { description: 'x', styles: 'y' })).status, 400);
 });
+
+test('a second model starts beside a silent one and the first answer wins', async () => {
+  const asked = [];
+  const gemini = createGemini({ apiKey: KEY, patience: 30, log: () => {}, fetchImpl: (url, init) => {
+    if (!init.body) return Promise.resolve(reply(200, MODELS));
+    asked.push(String(url).match(/models\/([^:]+)/)[1]);
+    if (asked.at(-1) === 'gemini-2.5-flash') return new Promise((_, no) => { init.signal.addEventListener('abort', () => no(init.signal.reason)); });
+    return Promise.resolve(say({ ok: asked.length }));
+  } });
+  const ask_ = () => gemini.askJson({ system: '', parts: [], schema: {} });
+  assert.deepEqual(await ask_(), { ok: 2 });
+  await ask_();
+  assert.deepEqual(asked, ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-flash-lite'], 'the silent model is not asked first again');
+});
