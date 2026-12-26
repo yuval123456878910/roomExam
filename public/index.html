@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#545959">
+<title>Room Set Builder</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/vendor/font/ibm-plex-sans-hebrew-hebrew-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/app.css">
+<script type="importmap">{"imports":{"three":"/vendor/three/three.module.js","three/addons/":"/vendor/three-addons/"}}</script>
+</head>
+<body>
+<main id="login" class="login" hidden>
+  <form id="login-form">
+    <h1>Room Set Builder</h1>
+    <label for="password" data-i18n="staffPassword"></label>
+    <input id="password" type="password" autocomplete="current-password" maxlength="200" required>
+    <p id="login-error" class="field-error" role="alert"></p>
+    <button class="primary" type="submit" data-i18n="signIn"></button>
+    <button id="login-demo" class="quiet" type="button" data-i18n="continueDemo" hidden></button>
+  </form>
+  <button class="lang" type="button" data-lang-toggle></button>
+</main>
+
+<div id="app" hidden>
+  <header class="bar">
+    <strong class="brand">Room Set Builder</strong>
+    <nav>
+      <button type="button" data-view="room" data-i18n="navRoom"></button>
+      <button type="button" data-view="catalog" data-i18n="navCatalog"></button>
+    </nav>
+    <button id="mode" class="mode" type="button" hidden></button>
+    <button class="lang" type="button" data-lang-toggle></button>
+    <button id="sign-out" type="button" data-i18n="signOut"></button>
+  </header>
+
+  <main id="view-room" class="room-view">
+    <section class="stage" id="stage" data-i18n-label="stageLabel">
+      <canvas id="canvas" tabindex="0"></canvas>
+      <div id="stage-message" class="stage-message" role="status" hidden></div>
+      <aside id="card" class="card" hidden></aside>
+      <div class="stage-tools">
+        <button type="button" id="view-top" data-i18n="topView"></button>
+        <button type="button" id="view-reset" data-i18n="resetView"></button>
+      </div>
+      <p class="stage-note" data-i18n="shapesNote"></p>
+    </section>
+    <section class="panel" id="panel"></section>
+  </main>
+
+  <main id="view-catalog" class="catalog-view" hidden></main>
+</div>
+
+<dialog id="dialog"></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<article id="quote" class="quote" aria-hidden="true"></article>
+<noscript>Room Set Builder needs JavaScript. / יש להפעיל JavaScript.</noscript>
+<script src="/vendor/xlsx/xlsx.full.min.js" defer></script>
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>

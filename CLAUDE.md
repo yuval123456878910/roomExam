@@ -1,0 +1,13 @@
+# Interface rules
+
+- Avoid unnecessary secondary labels and descriptions. Let the layout do the explaining.
+- Never invent testimonials, logos, user counts or stats.
+
+# Project
+
+- `npm test` runs everything. Prices are integers in agorot, sizes are cm.
+- `public/js/shared/` runs in both Node and the browser: no DOM, no Node APIs.
+- The Gemini key is read only in `server/app.js` and used only in `server/gemini.js`. Never send it to the browser or log it.
+- Every AI reply must pass `checkSet()` before it is used.
+- Every interface string goes in both languages in `public/js/i18n.js`.
+- Colours come from the palette variables at the top of `public/css/app.css`.

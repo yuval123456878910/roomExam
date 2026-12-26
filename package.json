@@ -1,0 +1,23 @@
+{
+  "name": "room-set-builder",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Furniture sets that fit a room and a budget, picked from the shop's own catalog",
+  "engines": {
+    "node": ">=22.9.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --env-file-if-exists=.env --watch server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@e965/xlsx": "0.20.3",
+    "@fontsource/ibm-plex-sans-hebrew": "6.0.0",
+    "express": "5.3.0",
+    "express-rate-limit": "8.7.6",
+    "helmet": "9.0.0",
+    "three": "0.188.0"
+  }
+}

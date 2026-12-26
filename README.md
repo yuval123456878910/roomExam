@@ -1,1 +1,70 @@
-# roomExam
+# Room Set Builder
+
+A web app for furniture shops. A salesperson enters a room and a budget, and the app picks three matching sets from the shop's own catalog and shows them to scale in a 3D room. Hebrew (RTL) with an English switch, prices in ₪.
+
+## Deploy on Render
+
+1. Push this repository to GitHub.
+2. In Render choose **New → Blueprint** and pick the repository. Render reads `render.yaml`. To use a web service you already have, set Build Command to `npm ci --omit=dev` and Start Command to `npm start`.
+3. Set these under **Environment**:
+
+| Variable | Needed | What it is |
+| --- | --- | --- |
+| `APP_PASSWORD` | Yes | The password staff type to enter. Without it the AI routes stay locked and the app runs in Demo mode only. |
+| `GEMINI_API_KEY` | For AI | Google Gemini key. Without it, or if it is wrong, the app says so and uses Demo mode. |
+| `GEMINI_MODEL` | No | A model name. If empty, the server picks the newest stable Flash model the key can use. |
+
+4. Open the site and sign in. **Demo mode** in the top bar means the AI is off. Press it to see why.
+
+A changed variable takes effect after a redeploy. Changing `APP_PASSWORD` signs everyone out.
+
+## Run locally
+
+Needs Node 22.9 or newer.
+
+```bash
+npm install
+```
+
+```bash
+cp .env.example .env
+```
+
+```bash
+npm run dev
+```
+
+Open http://localhost:3000. Run the tests with `npm test`.
+
+## Catalog file
+
+`.xlsx` or `.csv`, with Hebrew or English column names. After upload you confirm which column is which.
+
+| Column | Example | Notes |
+| --- | --- | --- |
+| name | ספה תלת מושבית | Required |
+| price | 3490 | Required, in ₪ |
+| size | 220x95x85 | Required, width x depth x height in cm |
+| stock | 4 | Required, a whole number. 0 is imported but never chosen |
+| photo | sofa.jpg or https://… | A file name is matched to photos you upload |
+| color, style | בז', סקנדינבי | Used for matching and for the 3D colour |
+| category | ספה | Optional. If missing it is suggested, and you can correct it |
+
+Rows with a missing or unreadable required value are listed with the reason and are not imported. The catalog and photos stay in the browser tab and are gone when the tab closes.
+
+A table up to 62 cm high counts as a coffee table. A higher one counts as a dining table or desk.
+
+## How sets are chosen
+
+Code removes items that are out of stock, too large or over budget. Gemini then sees only what is left and judges colour, style and what goes together. Code checks every reply: products exist, stock covers the quantity, the total is within 75%, 90% or 100% of the budget, the room's essentials are there, and everything fits on the floor. One failed check gets one retry with the error. After that the Demo mode rules build the set.
+
+Essentials: living room, sofa and coffee table. Bedroom, bed and cabinet. Dining room, table and two chairs. Office, desk and chair.
+
+## Files
+
+- `server.js`, `server/`: Express app, sign-in, input checks, Gemini calls
+- `public/js/shared/`: parsing, budget rules and floor plan, used by both the server and the browser
+- `public/js/`: screens, 3D viewer and furniture shapes
+- `test/`: automated tests
+
+Libraries are pinned in `package.json` and served from this server. SheetJS comes from `@e965/xlsx`, a republished copy of SheetJS 0.20.3, because the `xlsx` package on npm stops at 0.18.5, which has known vulnerabilities.

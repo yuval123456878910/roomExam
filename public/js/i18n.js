@@ -1,0 +1,118 @@
+const he = {
+  staffPassword: 'סיסמת צוות', signIn: 'כניסה', signOut: 'יציאה', continueDemo: 'המשך במצב הדגמה',
+  passwordNotSet: 'לא הוגדרה סיסמה בשרת. יש להוסיף APP_PASSWORD בהגדרות Environment ב-Render. עד אז אפשר לעבוד במצב הדגמה.',
+  wrongPassword: 'הסיסמה שגויה.', tooMany: 'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.', offline: 'אין חיבור לשרת.',
+  navRoom: 'חדר', navCatalog: 'קטלוג', switchLang: 'English',
+  modeDemo: 'מצב הדגמה', modeTitle: 'מצב הדגמה',
+  modeMissing: 'לא הוגדר מפתח Gemini בשרת, ולכן הסטים נבחרים לפי כללי צבע וסגנון פשוטים. כדי להפעיל את ה-AI, הוסיפו GEMINI_API_KEY בהגדרות Environment ב-Render.',
+  modeBroken: 'מפתח Gemini שבשרת לא עובד: הוא שגוי, חסום או שאין גישה ל-Gemini כרגע. בינתיים הסטים נבחרים לפי כללי צבע וסגנון פשוטים. בדקו את GEMINI_API_KEY בהגדרות Environment ב-Render.',
+  modeLocked: 'נכנסתם בלי סיסמה, ולכן ה-AI כבוי והסטים נבחרים לפי כללי צבע וסגנון פשוטים.',
+  stageLabel: 'החדר בתלת-ממד', topView: 'מבט מלמעלה', resetView: 'איפוס מבט', shapesNote: 'צורות פשוטות במידות האמיתיות, לא דגמים מדויקים',
+  no3d: 'הדפדפן לא מציג תלת-ממד. הסטים, המחירים והצעת המחיר עובדים כרגיל.',
+  needCatalog: 'כדי לבנות סט צריך קודם קטלוג.', openCatalog: 'לקטלוג', building: 'מרכיבים שלושה סטים…',
+  roomType: 'סוג החדר', living: 'סלון', bedroom: 'חדר שינה', dining: 'פינת אוכל', office: 'חדר עבודה',
+  length: 'אורך (ס״מ)', width: 'רוחב (ס״מ)', height: 'גובה (ס״מ)', wallColor: 'צבע הקירות', otherColor: 'צבע אחר', budget: 'תקציב כולל',
+  styleHead: 'סגנון', building_: 'טוענים את הקטלוג…', style: 'סגנון מועדף', anyStyle: 'לא משנה', doorsWindows: 'דלתות וחלונות', addDoor: 'הוספת דלת', addWindow: 'הוספת חלון', door: 'דלת', window: 'חלון',
+  fromCorner: 'מהפינה', openingWidth: 'רוחב', back: 'קיר אחורי', right: 'קיר ימני', left: 'קיר שמאלי', front: 'קיר קדמי', remove: 'הסרה',
+  mustHave: 'פריטי חובה', choose: 'בחירה…', categories: 'קטגוריות', products: 'מוצרים', build: 'בניית שלושה סטים',
+  sofa: 'ספה', armchair: 'כורסה', bed: 'מיטה', table: 'שולחן', chair: 'כיסא', cabinet: 'ארון או שידה', shelf: 'כוננית', lamp: 'מנורה', rug: 'שטיח',
+  lowTable: 'שולחן סלון (גובה עד 62 ס״מ)', highTable: 'שולחן אוכל או עבודה (גובה מעל 62 ס״מ)',
+  badLength: 'אורך בין 100 ל-2000 ס״מ.', badWidth: 'רוחב בין 100 ל-2000 ס״מ.', badHeight: 'גובה בין 180 ל-600 ס״מ.', badBudget: 'צריך להזין תקציב.', badOpening: 'דלת או חלון חורגים מהקיר.',
+  editRoom: 'עריכת החדר', value: 'משתלם', balanced: 'מאוזן', premium: 'פרימיום', total: 'סה״כ', left_: 'נשאר', over: 'חריגה',
+  budgetLow: 'התקציב נמוך מדי לריהוט הבסיסי של החדר. זה הסט הזול ביותר האפשרי, ב-{total}. חסרים {gap}.',
+  tierLow: 'הריהוט הבסיסי עולה {total}, יותר מהתקרה של הסט הזה ({cap}). מוצג הסט הזול ביותר האפשרי.',
+  noSpace: 'אין בקטלוג ריהוט בסיסי במלאי שנכנס יחד לחדר הזה. נסו להגדיל את החדר, להזיז דלת או להוסיף לקטלוג פריטים קטנים יותר.',
+  missingKinds: 'חסרים בקטלוג פריטים חיוניים לחדר הזה, במלאי ובמידה מתאימה: {kinds}.',
+  mustSkipped: 'לא נכללו פריטי חובה שאזלו מהמלאי או לא נכנסים לחדר: {names}.',
+  aiFell: 'ה-AI לא החזיר סט תקין, ולכן חלק מהסטים נבחרו לפי כללי צבע וסגנון.', aiDown: 'Gemini לא זמין כרגע. הסטים נבחרו לפי כללי צבע וסגנון.',
+  tight: 'בחלק מהמעברים נשארו פחות מ-70 ס״מ.', noRoomFor: 'אין מקום פנוי עבור {name}. הפריט מסומן באדום וצריך להזיז אותו.',
+  overlap: 'מתנגש בפריט אחר', doorBlocked: 'חוסם דלת', outside: 'חורג מהחדר',
+  swap: 'החלפה', rotate: 'סיבוב 90°', close: 'סגירה', addItem: 'הוספת פריט', quote: 'הצעת מחיר', screenshot: 'תמונת החדר', whatsapp: 'העתקה לוואטסאפ',
+  less: 'פחות', more: 'עוד', showItem: 'הצגת {name} בחדר', emptySet: 'הסט ריק.', each: '{price} ליחידה',
+  swapTitle: 'החלפת {name}', noSwap: 'אין בקטלוג פריט אחר מאותה קטגוריה, במלאי ובמידה שנכנסת לחדר.', pick: 'בחירה', add: 'הוספה', allCategories: 'כל הקטגוריות', noItems: 'אין פריטים מתאימים.', added: '{name} נוסף.',
+  copied: 'הסיכום הועתק. אפשר להדביק בוואטסאפ.', copyFailed: 'הדפדפן חסם את ההעתקה. סמנו את הטקסט והעתיקו.', summary: 'סיכום לוואטסאפ', preparing: 'מכינים את הצעת המחיר…',
+  quoteTitle: 'הצעת מחיר', qty: 'כמות', unitPrice: 'מחיר ליחידה', sum: 'סכום', roomLine: '{type}, {size} ס״מ',
+  catalogTitle: 'קטלוג', emptyCatalog: 'העלו את קטלוג החנות', emptyCatalogText: 'קובץ Excel או CSV עם שם, תמונה, מחיר, מידות (רוחב×עומק×גובה בס״מ), צבע, סגנון ומלאי. הקטלוג נשמר רק בלשונית הזו.',
+  upload: 'העלאת קטלוג', useSample: 'קטלוג לדוגמה', template: 'הורדת תבנית', sampleFile: 'הורדת הדוגמה', uploadPhotos: 'העלאת תמונות', search: 'חיפוש', buildRoom: 'לבניית חדר',
+  mapTitle: 'התאמת עמודות', field: 'שדה', column: 'עמודה בקובץ', example: 'דוגמה', notInFile: 'לא קיים בקובץ', import: 'ייבוא', cancel: 'ביטול', needColumns: 'צריך לבחור עמודה עבור: {fields}.',
+  name: 'שם', photo: 'תמונה', price: 'מחיר', size: 'מידות', color: 'צבע', stock: 'מלאי', category: 'קטגוריה', sizeHead: 'מידות (ס״מ)',
+  badFile: 'לא הצלחנו לקרוא את הקובץ. העלו קובץ ‎.xlsx או ‎.csv.', bigFile: 'הקובץ גדול מ-10MB.', noRows: 'לא נמצאו שורות בקובץ.', tooManyRows: 'אפשר לייבא עד 2,000 שורות. נקראו 2,000 הראשונות.',
+  invalidRows: 'שורות שלא יובאו: {n}', row: 'שורה {n}', noName: 'ללא שם',
+  name_missing: 'חסר שם', price_missing: 'חסר מחיר', price_invalid: 'המחיר לא תקין', size_missing: 'חסרות מידות', size_invalid: 'המידות לא בפורמט רוחב×עומק×גובה', size_range: 'מידה גדולה מ-1000 ס״מ, אולי נרשם במ״מ', stock_missing: 'חסר מלאי', stock_invalid: 'המלאי לא מספר שלם',
+  suggesting: 'מזהים קטגוריות…', suggested: 'הקטגוריות המודגשות הן הצעה לפי השם והתמונה. כדאי לעבור עליהן ולתקן.', unset: 'פריטים בלי קטגוריה: {n}. הם לא ייכנסו לסטים.', chooseCategory: 'בחרו קטגוריה',
+  photosMatched: 'תמונות שהותאמו למוצרים: {n}.', photosUnmatched: 'לא נמצא מוצר עבור: {names}.', photosFailed: 'לא ניתן לקרוא: {names}.', storageFull: 'אין מקום לשמור את כל התמונות בלשונית. אחרי רענון הדף צריך להעלות אותן שוב.',
+  photosMissing: 'תמונות שחסרות או לא נטענו: {n}', photosMissingHint: 'העלו קבצים ששמם זהה לשם בעמודת התמונה.', showMore: 'עוד מוצרים', noMatch: 'אין מוצרים שמתאימים לחיפוש.', replaceSheet: 'קובץ אחר', serverError: 'השרת לא הצליח לטפל בבקשה.',
+};
+
+const en = {
+  staffPassword: 'Staff password', signIn: 'Sign in', signOut: 'Sign out', continueDemo: 'Continue in Demo mode',
+  passwordNotSet: 'No password is set on the server. Add APP_PASSWORD under Environment in Render. Until then you can work in Demo mode.',
+  wrongPassword: 'Wrong password.', tooMany: 'Too many attempts. Try again in a few minutes.', offline: 'No connection to the server.',
+  navRoom: 'Room', navCatalog: 'Catalog', switchLang: 'עברית',
+  modeDemo: 'Demo mode', modeTitle: 'Demo mode',
+  modeMissing: 'The server has no Gemini key, so sets are picked with simple colour and style rules. To turn the AI on, add GEMINI_API_KEY under Environment in Render.',
+  modeBroken: 'The Gemini key on the server is not working: it is wrong, blocked, or Gemini cannot be reached right now. Until then, sets are picked with simple colour and style rules. Check GEMINI_API_KEY under Environment in Render.',
+  modeLocked: 'You came in without a password, so the AI is off and sets are picked with simple colour and style rules.',
+  stageLabel: 'The room in 3D', topView: 'Top view', resetView: 'Reset view', shapesNote: 'Simple shapes at the real dimensions, not exact models',
+  no3d: 'This browser cannot show 3D. Sets, prices and quotes still work.',
+  needCatalog: 'Add a catalog first, then build a set.', openCatalog: 'Open catalog', building: 'Putting three sets together…',
+  roomType: 'Room type', living: 'Living room', bedroom: 'Bedroom', dining: 'Dining room', office: 'Office',
+  length: 'Length (cm)', width: 'Width (cm)', height: 'Height (cm)', wallColor: 'Wall colour', otherColor: 'Other colour', budget: 'Total budget',
+  styleHead: 'Style', building_: 'Loading the catalog…', style: 'Preferred style', anyStyle: 'Any', doorsWindows: 'Doors and windows', addDoor: 'Add door', addWindow: 'Add window', door: 'Door', window: 'Window',
+  fromCorner: 'From corner', openingWidth: 'Width', back: 'Back wall', right: 'Right wall', left: 'Left wall', front: 'Front wall', remove: 'Remove',
+  mustHave: 'Must-have items', choose: 'Choose…', categories: 'Categories', products: 'Products', build: 'Build three sets',
+  sofa: 'Sofa', armchair: 'Armchair', bed: 'Bed', table: 'Table', chair: 'Chair', cabinet: 'Cabinet', shelf: 'Shelf', lamp: 'Lamp', rug: 'Rug',
+  lowTable: 'coffee table (up to 62 cm high)', highTable: 'dining table or desk (over 62 cm high)',
+  badLength: 'Length must be 100 to 2000 cm.', badWidth: 'Width must be 100 to 2000 cm.', badHeight: 'Height must be 180 to 600 cm.', badBudget: 'Enter a budget.', badOpening: 'A door or window runs past its wall.',
+  editRoom: 'Edit room', value: 'Value', balanced: 'Balanced', premium: 'Premium', total: 'Total', left_: 'Left', over: 'Over by',
+  budgetLow: 'The budget is too low for the essentials of this room. This is the cheapest possible set, at {total}. It is {gap} short.',
+  tierLow: 'The essentials cost {total}, more than this set’s limit of {cap}. Showing the cheapest possible set.',
+  noSpace: 'No in-stock essentials in the catalog fit this room together. Try a larger room, move a door, or add smaller items to the catalog.',
+  missingKinds: 'The catalog lacks essentials for this room, in stock and at a size that fits: {kinds}.',
+  mustSkipped: 'Must-have items left out because they are out of stock or do not fit: {names}.',
+  aiFell: 'The AI did not return a valid set, so some sets were picked with colour and style rules.', aiDown: 'Gemini is not available right now. The sets were picked with colour and style rules.',
+  tight: 'Some walking paths are under 70 cm.', noRoomFor: 'There is no free spot for {name}. It is shown in red, move it to a clear place.',
+  overlap: 'Collides with another item', doorBlocked: 'Blocks a door', outside: 'Outside the room',
+  swap: 'Swap', rotate: 'Rotate 90°', close: 'Close', addItem: 'Add item', quote: 'Quote', screenshot: '3D screenshot', whatsapp: 'Copy for WhatsApp',
+  less: 'Fewer', more: 'More', showItem: 'Show {name} in the room', emptySet: 'This set is empty.', each: '{price} each',
+  swapTitle: 'Swap {name}', noSwap: 'The catalog has no other in-stock item in this category that fits the room.', pick: 'Choose', add: 'Add', allCategories: 'All categories', noItems: 'No matching items.', added: '{name} added.',
+  copied: 'Summary copied. Paste it in WhatsApp.', copyFailed: 'The browser blocked copying. Select the text and copy it.', summary: 'WhatsApp summary', preparing: 'Preparing the quote…',
+  quoteTitle: 'Quote', qty: 'Qty', unitPrice: 'Unit price', sum: 'Amount', roomLine: '{type}, {size} cm',
+  catalogTitle: 'Catalog', emptyCatalog: 'Upload the shop’s catalog', emptyCatalogText: 'An Excel or CSV file with name, photo, price, size (width×depth×height in cm), color, style and stock. The catalog stays in this browser tab only.',
+  upload: 'Upload catalog', useSample: 'Sample catalog', template: 'Download template', sampleFile: 'Download sample', uploadPhotos: 'Upload photos', search: 'Search', buildRoom: 'Build a room',
+  mapTitle: 'Match columns', field: 'Field', column: 'Column in file', example: 'Example', notInFile: 'Not in file', import: 'Import', cancel: 'Cancel', needColumns: 'Choose a column for: {fields}.',
+  name: 'Name', photo: 'Photo', price: 'Price', size: 'Size', color: 'Color', stock: 'Stock', category: 'Category', sizeHead: 'Size (cm)',
+  badFile: 'This file could not be read. Upload an .xlsx or .csv file.', bigFile: 'The file is larger than 10 MB.', noRows: 'No rows were found in the file.', tooManyRows: 'Up to 2,000 rows can be imported. The first 2,000 were read.',
+  invalidRows: 'Rows not imported: {n}', row: 'Row {n}', noName: 'no name',
+  name_missing: 'name is missing', price_missing: 'price is missing', price_invalid: 'price is not valid', size_missing: 'size is missing', size_invalid: 'size is not width×depth×height', size_range: 'a dimension is over 1000 cm, maybe it is in mm', stock_missing: 'stock is missing', stock_invalid: 'stock is not a whole number',
+  suggesting: 'Suggesting categories…', suggested: 'Highlighted categories are suggestions based on the name and photo. Check them and correct any mistakes.', unset: 'Items without a category: {n}. They will be left out of sets.', chooseCategory: 'Choose category',
+  photosMatched: 'Photos matched to products: {n}.', photosUnmatched: 'No product found for: {names}.', photosFailed: 'Could not read: {names}.', storageFull: 'This tab has no space to keep all the photos. After a page refresh you will need to upload them again.',
+  photosMissing: 'Photos missing or not loaded: {n}', photosMissingHint: 'Upload files named exactly as in the photo column.', showMore: 'More products', noMatch: 'No products match the search.', replaceSheet: 'Another file', serverError: 'The server could not handle the request.',
+};
+
+const words = { he, en };
+export let lang = 'he';
+try {
+  if (localStorage.getItem('rsb-lang') === 'en') lang = 'en';
+} catch { /* storage can be blocked */ }
+
+export function t(key, values = {}) {
+  return (words[lang][key] ?? key).replace(/\{(\w+)\}/g, (_, k) => values[k] ?? '');
+}
+
+export function applyLanguage(next = lang) {
+  lang = next;
+  try {
+    localStorage.setItem('rsb-lang', lang);
+  } catch { /* storage can be blocked */ }
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
+  for (const n of document.querySelectorAll('[data-i18n]')) n.textContent = t(n.dataset.i18n);
+  for (const n of document.querySelectorAll('[data-i18n-label]')) n.setAttribute('aria-label', t(n.dataset.i18nLabel));
+  for (const n of document.querySelectorAll('[data-lang-toggle]')) {
+    n.textContent = t('switchLang');
+    n.lang = lang === 'he' ? 'en' : 'he';
+  }
+}
+
+export const missingKeys = () => [...Object.keys(he).filter((k) => !(k in en)), ...Object.keys(en).filter((k) => !(k in he))];
