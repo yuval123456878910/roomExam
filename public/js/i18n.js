@@ -44,6 +44,8 @@ const he = {
   searchOnline: 'חיפוש באינטרנט', onlineQuery: 'מה מחפשים?', searchingOnline: 'מחפשים בחנויות באינטרנט…', noOnline: 'לא נמצאו מוצרים עם קישור לחנות. נסו לתאר אחרת.', noPrice: 'לא נמצא מחיר', noSize: 'לא נמצאו מידות מלאות',
   onlineDown: 'החיפוש באינטרנט לא זמין כרגע. ייתכן שמפתח Gemini לא כולל חיפוש Google, או שהמכסה נגמרה.', onlineLimit: 'הגעתם למגבלת החיפושים. נסו שוב מאוחר יותר.',
   checkPage: 'ה-AI קרא את הפרטים, והוא יכול לטעות. בדקו מחיר, מידות ומלאי באתר החנות:', itemPrice: 'מחיר (₪)', depth: 'עומק (ס״מ)', itemNeeds: 'צריך למלא מחיר ומידות בס״מ.', itemTooBig: 'הפריט לא נכנס לחדר.',
+  describeRoom: 'תארו את החדר וה-AI ייצור אותו', describeExample: 'למשל: סלון 5 על 4 מטר, רגוע ובהיר, עם ספה גדולה ושטיח, עד 12,000 ₪', createRoom: 'יצירת החדר עם AI', planning: 'ה-AI קורא את התיאור…',
+  planDown: 'ה-AI לא הצליח לקרוא את התיאור כרגע. נסו שוב, או מלאו את הטופס.', unsaidSize: 'לא ציינתם מידות, ולכן השתמשנו במידות שבטופס: {size} ס״מ.', unsaidBudget: 'לא ציינתם תקציב, ולכן השתמשנו בתקציב שבטופס: {budget}.',
 };
 
 const en = {
@@ -92,6 +94,8 @@ const en = {
   searchOnline: 'Search online', onlineQuery: 'What are you looking for?', searchingOnline: 'Searching online shops…', noOnline: 'No products with a shop link were found. Try describing it differently.', noPrice: 'No price found', noSize: 'Full size not found',
   onlineDown: 'Online search is not available right now. The Gemini key may not include Google Search, or its quota is used up.', onlineLimit: 'The search limit was reached. Try again later.',
   checkPage: 'The AI read these details and can be wrong. Check price, size and stock on the shop’s page:', itemPrice: 'Price (₪)', depth: 'Depth (cm)', itemNeeds: 'Fill in the price and the size in cm.', itemTooBig: 'This item does not fit the room.',
+  describeRoom: 'Describe the room and the AI will create it', describeExample: 'For example: a calm, bright 5 by 4 metre living room with a large sofa and a rug, up to ₪12,000', createRoom: 'Create room with AI', planning: 'The AI is reading the description…',
+  planDown: 'The AI could not read the description right now. Try again, or fill in the form.', unsaidSize: 'You did not give a size, so the size in the form was used: {size} cm.', unsaidBudget: 'You did not give a budget, so the budget in the form was used: {budget}.',
 };
 
 const words = { he, en };

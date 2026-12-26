@@ -6,8 +6,8 @@ import express from 'express';
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { createGemini, GeminiError } from './gemini.js';
-import { buildSets, searchOnline, suggestCategories, suggestRoomColors } from './ai.js';
-import { BadInput, readCategory, readImages, readItems, readNames, readPieces, readRoom, readText } from './validate.js';
+import { buildSets, planRoom, searchOnline, suggestCategories, suggestRoomColors } from './ai.js';
+import { BadInput, readCategory, readImages, readItems, readNames, readPieces, readRoom, readStyles, readText } from './validate.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pub = path.join(root, 'public');
@@ -83,6 +83,11 @@ export function createApp({ env = process.env, gemini } = {}) {
   api.post('/colors', limit(10, 30), express.json({ limit: '20kb' }), async (req, res) => {
     const room = readRoom(req.body?.room);
     res.json({ colors: await suggestRoomColors({ gemini: ai, room, pieces: readPieces(req.body?.pieces), wish: readText(req.body?.wish, 'wish') }) });
+  });
+  api.post('/plan', limit(10, 20), express.json({ limit: '20kb' }), async (req, res) => {
+    const description = readText(req.body?.description, 'description', 600);
+    if (!description) throw new BadInput('description');
+    res.json({ plan: await planRoom({ gemini: ai, description, styles: readStyles(req.body?.styles) }) });
   });
   // Google charges for searches, so there is also one daily limit for the whole site.
   api.post('/online', limit(10, 15), limit(24 * 60, 200, { keyGenerator: () => 'site' }), express.json({ limit: '20kb' }), async (req, res) => {

@@ -1,10 +1,11 @@
-import { $, button, el } from './dom.js';
+import { $, button, el, textBox } from './dom.js';
 import { colorRow } from './colors.js';
 import { t } from './i18n.js';
 import { saveState, state } from './state.js';
 import { CATEGORIES, ROOM_TYPES, WALLS } from './shared/domain.js';
 import { wallLength } from './shared/layout.js';
 
+let words = ''; // the room as the salesperson described it
 let open = {}; // which <details> stay open between renders
 
 export function roomErrors(room) {
@@ -18,7 +19,9 @@ export function roomErrors(room) {
   return errors;
 }
 
-export function renderRoomForm(root, { changed, build }) {
+const catalogStyles = () => [...new Set(state.catalog.map((i) => i.style).filter(Boolean))].sort();
+
+export function renderRoomForm(root, { changed, build, describe }) {
   const { room } = state;
   const error = el('p', { className: 'field-error', role: 'alert', id: 'room-error' });
   const update = () => {
@@ -27,7 +30,7 @@ export function renderRoomForm(root, { changed, build }) {
   };
   const redraw = () => {
     update();
-    renderRoomForm(root, { changed, build });
+    renderRoomForm(root, { changed, build, describe });
   };
 
   const number = (key, scale = 1) => {
@@ -65,7 +68,7 @@ export function renderRoomForm(root, { changed, build }) {
     redraw();
   };
 
-  const styles = [...new Set(state.catalog.map((i) => i.style).filter(Boolean))].sort();
+  const styles = catalogStyles();
   const style = el('select', { id: 'room-style', onchange: (e) => {
     room.style = e.target.value;
     update();
@@ -107,6 +110,14 @@ export function renderRoomForm(root, { changed, build }) {
   };
   root.replaceChildren(
     el('div', { className: 'scroll' }, el('div', { className: 'form' },
+      el('form', { className: 'ask', onsubmit: (e) => {
+        e.preventDefault();
+        if (words.trim()) describe(words.trim(), styles.slice(0, 40));
+        else $('room-words').focus();
+      } }, el('label', { htmlFor: 'room-words' }, t('describeRoom')),
+      textBox({ id: 'room-words', rows: 3, maxLength: 600, value: words, placeholder: t('describeExample'), oninput: (e) => {
+        words = e.target.value;
+      } }), button(t('createRoom'), undefined, { type: 'submit', id: 'create-room', disabled: !state.catalog.length })),
       el('div', { className: 'choices', role: 'group', 'aria-label': t('roomType') }, ROOM_TYPES.map((type) => button(t(type), () => {
         room.type = type;
         redraw();

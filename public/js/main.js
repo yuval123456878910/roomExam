@@ -1,5 +1,7 @@
 import { $, button, el, openDialog, toast } from './dom.js';
 import { api } from './api.js';
+import { aiReady } from './online.js';
+import { applyPlan, readPlan } from './shared/describe.js';
 import { applyLanguage, lang, t } from './i18n.js';
 import { loadState, saveState, state } from './state.js';
 import { photosForAi } from './photos.js';
@@ -11,7 +13,7 @@ import { TIERS, checkSet, cheapestAsSet, fillWithRules, outline, prepare, shortl
 import { findProblems, layoutRoom, toUnits } from './shared/layout.js';
 
 let viewer = null;
-let building = false;
+let building = ''; // the message key while the AI or the planner works
 
 /* ---------- screen updates ---------- */
 
@@ -24,7 +26,7 @@ function refreshStage() {
     viewer.setProblems(set ? findProblems(state.room, set.placements) : new Map());
     viewer.select(state.editing ? null : state.selected);
   }
-  const message = building ? [el('p', {}, t('building'))]
+  const message = building ? [el('p', {}, t(building))]
     : !state.catalog.length ? [el('p', {}, t('needCatalog')), button(t('openCatalog'), () => show('catalog'), { className: 'primary' })]
       : !viewer ? [el('p', {}, t('no3d'))] : null;
   box.hidden = !message;
@@ -38,7 +40,7 @@ function dropWallReasons() {
 }
 
 function refresh() {
-  if (state.editing) renderRoomForm($('panel'), { changed: refreshStage, build });
+  if (state.editing) renderRoomForm($('panel'), { changed: refreshStage, build: () => build(), describe });
   else if (state.coloring && activeSet()) {
     renderColors($('panel'), {
       set: activeSet(),
@@ -77,11 +79,38 @@ function refreshMode() {
 
 /* ---------- building sets ---------- */
 
-async function build() {
+// Reads a description of the room with the AI, fills in the form and builds the sets.
+async function describe(description, styles) {
+  if (building || !aiReady()) return;
+  building = 'planning';
+  $('build').disabled = $('create-room').disabled = true;
+  refreshStage();
+  let done = null;
+  try {
+    const reply = await api('plan', { description, styles });
+    done = applyPlan(readPlan(reply.plan, styles), state.room);
+  } catch (e) {
+    toast(t(e.code === 'too_many' ? 'tooMany' : 'planDown'), 7000);
+  }
+  building = '';
+  if (done) state.room = done.room;
+  saveState();
+  refresh();
+  if (!done) return;
+  const errors = Object.values(roomErrors(state.room));
+  if (errors.length) return toast(errors.join(' '), 7000);
+  const { room } = state;
+  const notices = [];
+  if (done.unsaid.size) notices.push({ key: 'unsaidSize', values: { size: `${room.length}×${room.width}` } });
+  if (done.unsaid.budget) notices.push({ key: 'unsaidBudget', values: { budget: room.budget } });
+  await build(notices);
+}
+
+async function build(notes = []) {
   if (building) return;
-  building = true;
+  building = 'building';
   const room = structuredClone(state.room);
-  $('build').disabled = true;
+  $('build').disabled = $('create-room').disabled = true;
   Object.assign(state, { sets: null, online: [], coloring: false, problem: null, notices: [], selected: null });
   refreshStage();
   await new Promise((done) => {
@@ -92,7 +121,7 @@ async function build() {
     const ctx = prepare(room, state.catalog);
     const plan = outline(ctx);
     const sets = {};
-    const notices = [];
+    const notices = [...notes];
     if (ctx.missingMust.length) notices.push({ key: 'mustSkipped', values: { names: ctx.missingMust.map((id) => state.catalog.find((i) => i.id === id)?.name || id).join(', ') } });
     state.problem = plan.problem;
     state.missing = ctx.missingRoles;
@@ -130,7 +159,7 @@ async function build() {
     console.error(e);
     toast(t('serverError'));
   } finally {
-    building = false;
+    building = '';
     saveState();
     refresh();
   }

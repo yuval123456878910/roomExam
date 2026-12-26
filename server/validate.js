@@ -93,5 +93,6 @@ export function readPieces(raw) {
   }));
 }
 
-export const readText = (raw, field) => text(raw, 300, field);
+export const readText = (raw, field, max = 300) => text(raw, max, field);
+export const readStyles = (raw) => list(raw, 40, 'styles').map((s) => text(s, 40, 'styles')).filter(Boolean);
 export const readCategory = (raw) => (CATEGORIES.includes(raw) ? raw : fail('category'));
