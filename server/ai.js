@@ -18,7 +18,7 @@ Rules for every set:
 - Use only product ids from DATA.products, each id at most once per set, with a quantity between 1 and that product's stock.
 - The sum of price x quantity must not pass that set's limit. Come reasonably close to the limit when good matches allow it.
 - Include everything in DATA.required and every id in DATA.requiredProducts.
-- DATA.customerWords and DATA.wishes say what the customer wants. Match the colours, materials, size and feel they describe as closely as the products allow. When DATA.wishes is not empty, use only the kinds in DATA.required, plus a lamp or rug if it helps.
+- DATA.customerWords and DATA.wishes say what the customer wants. Match the colours, materials, size and feel they describe as closely as the products allow, in all three sets. The note of a wish comes before price and colour matching: when it says cushioned, padded or soft and a product name or style shows that, such as a padded chair or an armchair, never pick a bare wooden one; when it says tiny or small, prefer the smaller footprint. Words may be misspelled. When DATA.wishes is not empty, use only the kinds in DATA.required, plus a lamp or rug if it helps.
 - Reasons must be true. Never claim a colour, material or size the product data does not state.
 - Do not crowd the room. Leave about 70 cm to walk.
 - Give one short, concrete reason per product, at most 12 words, in Hebrew (he) and English (en). Plain wording, no marketing language, no prices.`;
