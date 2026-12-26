@@ -3,7 +3,7 @@
 
 import { CATEGORIES, harmony, hexToHsl, resolveColor, styleKey, styleMatch } from './domain.js';
 import { maxQty } from './online.js';
-import { readWishes, resolveWishes, wishRole } from './wishes.js';
+import { extraUnits, readWishes, resolveWishes, wishRole } from './wishes.js';
 import { canHost, fitsRoom, isTableLamp, layoutRoom, roleOf, toUnits } from './layout.js';
 
 export const TIERS = ['value', 'balanced', 'premium'];
@@ -76,8 +76,11 @@ export function prepare(room, catalog) {
   return { room: { ...room, wishes }, short, allowed, usable, physical, byId, excluded, need, mustIds, missingMust, missingRoles };
 }
 
+// Lays out a set together with the things that are only shown for illustration.
+export const arrange = (ctx, lines, options) =>
+  layoutRoom(ctx.room, [...toUnits(lines.map((l) => ({ item: ctx.byId.get(l.id), qty: l.qty }))), ...extraUnits(ctx.room)], options);
 const canPlace = (ctx, lines) =>
-  layoutRoom(ctx.room, toUnits(lines.map((l) => ({ item: ctx.byId.get(l.id), qty: l.qty }))), { quick: true }).unplaced.length === 0;
+  arrange(ctx, lines, { quick: true }).unplaced.length === 0;
 
 /* ---------- the check every set must pass ---------- */
 

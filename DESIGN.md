@@ -179,6 +179,7 @@ Short and direct, as one colleague to another. Buttons say what happens. An erro
 - **Colour pair:** wall over floor in one tile, split by a hard edge. Colours change in the room at once.
 - **Checkbox:** a 24px box in brick beside its label, the whole row 44px high and clickable.
 - **Online product:** always with a link to its shop, in lists, sets and dialogs. Google's search suggestions stay as Google made them.
+- **Illustrated piece:** never shows a price. Its row and card say it is for illustration only.
 - **Product card:** over the room, for the selected piece. It must not cover more of the room than it needs.
 
 ## Do's and Don'ts

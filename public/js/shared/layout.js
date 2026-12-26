@@ -12,6 +12,8 @@ const DIR = { 0: [0, 1], 90: [1, 0], 180: [0, -1], 270: [-1, 0] };
 
 export const roleOf = (item) => (item.category === 'table' ? (item.h <= 62 ? 'lowTable' : 'highTable') : item.category);
 export const isTableLamp = (item) => item.category === 'lamp' && item.h <= 70;
+// Small things that stand on furniture.
+export const isTopper = (item) => isTableLamp(item) || item.category === 'decor';
 const isNightstand = (item) => item.category === 'cabinet' && item.w <= 65 && item.h <= 75;
 export const canHost = (item) => ['table', 'cabinet', 'shelf'].includes(item.category) && item.h <= 110;
 
@@ -52,7 +54,7 @@ export const doorZones = (room) => (room.doors || []).map((d) => openingZone(roo
 /* ---------- collisions, also used live while dragging ---------- */
 
 export function restsOn(p, others) {
-  if (!isTableLamp(p.item)) return null;
+  if (!isTopper(p.item)) return null;
   const r = rectOf(p);
   return others.find((o) => o !== p && canHost(o.item) && within(r, rectOf(o))) || null;
 }
@@ -101,7 +103,7 @@ function strip(p, rot, depth) {
 
 function zones(p, clear, room) {
   const { category } = p.item;
-  if (!clear || category === 'lamp' || category === 'rug' || category === 'table') return [];
+  if (!clear || ['lamp', 'rug', 'table', 'decor'].includes(category)) return [];
   if (category === 'chair') return [strip(p, (p.rot + 180) % 360, clear)];
   const front = strip(p, p.rot, clear);
   if (category !== 'bed') return [front];
@@ -133,7 +135,7 @@ function isFree(p, placed, clear, room, bounds, doors) {
     if (o.item.category === 'rug') continue;
     if (pairCollides(p, o)) return false;
     if (raised || restsOn(o, placed)) continue;
-    if (!clear || related(p.item, o.item)) continue;
+    if (!clear || related(p.item, o.item) || (p.hint === 'center' && o.hint === 'center')) continue; // a circle of seats belongs together
     const theirs = rectOf(o);
     if (mine.some((z) => hit(z, theirs))) return false;
     if (zones(o, clear, room).some((z) => hit(z, r))) return false;
@@ -279,6 +281,17 @@ function candidates(room, item, placed, hint = null) {
       return corner(wall, t, half) * 10 - (main && wall === wallOf(main.rot) ? 4 : 0);
     });
   }
+  if (role === 'decor') {
+    const out = [];
+    const hosts = placed.filter((p) => canHost(p.item));
+    for (const p of hosts) {
+      // "On the table" is a desk or dining table before a coffee table. The middle table is taken when it was the one meant, or when there is no other.
+      const liking = p.item.category !== 'table' ? 20 : (roleOf(p.item) === 'highTable' ? 60 : 50) - (p.hint === 'center' ? (item.at === 'center' ? -40 : 15) : 0);
+      const slack = { side: Math.max(0, (p.item.w - item.w) / 2 - 2), ahead: Math.max(0, (p.item.d - item.d) / 2 - 2) };
+      for (const s of [0, 0.6, -0.6, 1, -1]) for (const a of item.h > 25 ? [-1, 0, 1] : [1, 0, -1]) out.push({ ...near(p, a * slack.ahead, s * slack.side, p.rot), score: liking - Math.abs(s) * 3 - (a === (item.h > 25 ? -1 : 1) ? 0 : 2) });
+    }
+    return out.concat(wallScan(room, item, (w, t, h) => -40 + corner(w, t, h)));
+  }
   if (role === 'lamp') {
     const out = [];
     if (isTableLamp(item)) {
@@ -320,14 +333,14 @@ function candidates(room, item, placed, hint = null) {
   return wallScan(room, item, (w, t, h) => (h ? 1 - Math.abs(t) / h : 1) * 10);
 }
 
-const ORDER = ['bed', 'sofa', 'highTable', 'lowTable', 'chair', 'nightstand', 'cabinet', 'shelf', 'armchair', 'lamp', 'rug'];
+const ORDER = ['bed', 'sofa', 'highTable', 'lowTable', 'chair', 'nightstand', 'cabinet', 'shelf', 'armchair', 'lamp', 'decor', 'rug'];
 const orderKey = (item) => ORDER.indexOf(isNightstand(item) ? 'nightstand' : roleOf(item));
 
 function pickSpot(room, unit, placed, options, bounds, doors, steps = [WALK, 45, 0]) {
   options.sort((a, b) => b.score - a.score);
   for (const clear of steps) {
     for (const c of options) {
-      const p = { uid: unit.uid, item: unit.item, x: c.x, z: c.z, rot: c.rot };
+      const p = { uid: unit.uid, item: unit.item, x: c.x, z: c.z, rot: c.rot, hint: unit.hint };
       if (isFree(p, placed, clear, room, bounds, doors)) return { p, clear, score: c.score };
     }
   }
@@ -370,18 +383,46 @@ export const toUnits = (lines) => lines.flatMap(({ item, qty }) => Array.from({ 
 
 // Gives each unit the place its wish asked for. Pieces for a set spot are taken before a full wall is.
 function withHints(room, units) {
-  const free = [...units];
+  const free = units.filter((u) => !u.item.extra);
   const tagged = new Map();
-  for (const w of [...(room.wishes || [])].sort((a, b) => Number(a.fill) - Number(b.fill))) {
+  const order = (w) => (w.at === 'center' ? 0 : w.fill ? 2 : 1);
+  for (const w of [...(room.wishes || [])].sort((a, b) => order(a) - order(b))) {
     let n = w.fill ? Infinity : w.qty;
-    for (const u of [...free]) {
+    // The smallest table goes in the middle, so there is room around it.
+    const pool = w.at === 'center' ? [...free].sort((a, b) => a.item.w * a.item.d - b.item.w * b.item.d) : [...free];
+    for (const u of pool) {
       if (!n || !wishMatches(w.kind, u.item)) continue;
       n -= 1;
       free.splice(free.indexOf(u), 1);
       if (w.fill || w.at) tagged.set(u.uid, w.fill ? { row: true, wall: w.at } : { hint: w.at });
     }
   }
-  return units.map((u) => ({ ...u, ...tagged.get(u.uid) }));
+  return units.map((u) => ({ ...u, ...(u.item.extra && u.item.at && u.item.category !== 'decor' ? { hint: u.item.at } : tagged.get(u.uid)) }));
+}
+
+const SEATS = ['chair', 'armchair'];
+
+// Seats in a circle that face the middle, round whatever stands there. Null when it does not fit.
+function circle(room, seats, core, placed, bounds, doors) {
+  const n = seats.length;
+  const deep = Math.max(...seats.map((s) => s.item.d));
+  const f = core ? footprint(core.item, core.rot) : { w: 0, d: 0 };
+  for (const offset of [0, Math.PI / n]) {
+    for (let gap = core?.item.w ? 6 : 25; gap <= 100; gap += 8) {
+      const all = [];
+      for (let k = 0; k < n; k++) {
+        const a = offset + (2 * Math.PI * k) / n;
+        const [dx, dz] = [Math.sin(a), Math.cos(a)];
+        // Pieces turn in quarter steps, so each seat faces the nearest one.
+        const rot = Math.abs(dz) >= Math.abs(dx) - 1e-9 ? (dz > 0 ? 180 : 0) : dx > 0 ? 270 : 90;
+        const p = { uid: seats[k].uid, item: seats[k].item, hint: 'center', x: (core?.x || 0) + dx * (f.w / 2 + gap + deep / 2), z: (core?.z || 0) + dz * (f.d / 2 + gap + deep / 2), rot };
+        if (!isFree(p, [...placed, ...all], 0, room, bounds, doors)) break;
+        all.push(p);
+      }
+      if (all.length === n) return all;
+    }
+  }
+  return null;
 }
 
 // Starting arrangements for wishes: a full wall side by side, and what stands in the middle.
@@ -413,6 +454,28 @@ function wishStarts(room, units, bounds, doors) {
         }
         score -= (row.length - placed.length) * 40; // a wall that holds the whole row comes first
         score += (row[0].wall === wall ? 80 : 0) + { back: 6, left: 5, right: 0, front: -10 }[wall] - Math.abs(align) * 2;
+      }
+      const seats = middle.filter((u) => SEATS.includes(u.item.category));
+      if (seats.length > 1) {
+        const [core, ...others] = middle.filter((u) => !SEATS.includes(u.item.category));
+        let found = false;
+        // The middle may shift a little to make room for a full wall.
+        for (const [x, z] of [[0, 0], [0, 20], [20, 0], [-20, 0], [0, -20], [0, 40], [40, 0], [-40, 0], [0, -40], [0, 60], [60, 0], [-60, 0]]) {
+          const heart = core ? { uid: core.uid, item: core.item, hint: 'center', x, z, rot: 0 } : null;
+          if (heart && !isFree(heart, placed, 0, room, bounds, doors)) continue;
+          const base = heart ? [...placed, heart] : placed;
+          const ring = circle(room, seats, heart || { x, z, rot: 0, item: { w: 0, d: 0 } }, base, bounds, doors);
+          if (!ring) continue;
+          const all = [...base, ...ring];
+          for (const u of others) {
+            const spot = pickSpot(room, u, all, candidates(room, u.item, all, 'center'), bounds, doors, [0]);
+            if (spot) all.push(spot.p);
+          }
+          starts.push({ placed: all, score: score + 30 - Math.hypot(x, z) / 4 });
+          found = true;
+          break;
+        }
+        if (found) continue;
       }
       for (const rot of middle.length ? [0, 90, 270, 180] : [0]) {
         const all = [...placed];

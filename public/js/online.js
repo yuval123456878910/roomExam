@@ -14,7 +14,7 @@ export function aiReady() {
   return false;
 }
 
-export const pieces = (items) => items.slice(0, 24).map(({ category, color, style }) => ({ category, color, style }));
+export const pieces = (items) => items.filter((i) => i.category !== 'decor').slice(0, 24).map(({ category, color, style }) => ({ category, color, style }));
 
 export const shopLink = (item) => el('a', { href: item.link, target: '_blank', rel: 'noopener noreferrer' }, el('bdi', {}, item.shop));
 
@@ -47,7 +47,7 @@ function kindSelect(id, value) {
 }
 
 // Asks the AI how the product looks. Without an answer the item keeps the plain shape of its kind.
-async function addShape(item) {
+export async function addShape(item) {
   if (item.category === 'rug') return true; // flat either way
   const { name, category, w, d, h, color, style, look } = item;
   try {

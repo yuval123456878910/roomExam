@@ -1,5 +1,5 @@
 // Turns the AI's reading of a room description into room settings. Shared by browser and server.
-import { readWishes } from './wishes.js';
+import { readExtras, readWishes } from './wishes.js';
 import { ROOM_TYPES, WALLS } from './domain.js';
 import { isHex } from './colors.js';
 import { wallLength } from './layout.js';
@@ -20,6 +20,7 @@ export function readPlan(raw, styles) {
     floorColor: isHex(raw?.floorColor) ? raw.floorColor.toLowerCase() : null,
     style: styles.includes(raw?.style) ? raw.style : '',
     wishes: readWishes(raw?.wishes),
+    extras: readExtras(raw?.extras),
     doors: openings(raw?.doors, 4),
     windows: openings(raw?.windows, 6),
   };
@@ -32,6 +33,7 @@ export function applyPlan(plan, now) {
   if (plan.budget !== null) room.budget = plan.budget * 100;
   room.style = plan.style;
   room.wishes = plan.wishes;
+  room.extras = plan.extras;
   room.must = { categories: [], ids: [] };
   // Openings without a stated place go in the middle of their wall.
   const place = (list, usual) => list.map((o) => {

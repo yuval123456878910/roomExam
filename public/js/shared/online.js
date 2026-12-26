@@ -4,7 +4,7 @@ import { CATEGORIES, clean, parsePrice } from './domain.js';
 
 export const MAX_QTY = 24;
 // How many of an item a set may hold. unlimited: the shop can order more than it has.
-export const maxQty = (item, unlimited = false) => (item.online || unlimited ? MAX_QTY : item.stock);
+export const maxQty = (item, unlimited = false) => (item.online || item.extra || unlimited ? MAX_QTY : item.stock);
 
 const side = (v) => {
   const n = typeof v === 'string' ? Number(v.replace(/\s*(cm|ס״מ|ס"מ)\s*$/i, '')) : v;

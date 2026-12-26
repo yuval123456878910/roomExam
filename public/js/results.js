@@ -4,9 +4,9 @@ import { itemsById, saveState, state } from './state.js';
 import { openOnline, shopLink } from './online.js';
 import { maxQty } from './shared/online.js';
 import { photoImg, settle } from './photos.js';
-import { CATEGORIES, formatMoney, formatSize } from './shared/domain.js';
+import { CATEGORIES, formatMoney, formatSize, isolate } from './shared/domain.js';
 import { TIERS, tierCap, totalOf } from './shared/planner.js';
-import { clampToRoom, findProblems, fitsRoom, footprint, pairCollides, placeOne, roleOf } from './shared/layout.js';
+import { clampToRoom, findProblems, fitsRoom, pairCollides, placeOne, restsOn, roleOf } from './shared/layout.js';
 
 let hooks; // { viewer(), refresh(), editRoom(), editColors(), goUnlimited() }
 export const setHooks = (h) => {
@@ -95,10 +95,8 @@ function swapLine(set, id, next) {
 export function moveUnit(uid, x, z) {
   const set = activeSet();
   const p = set.placements.find((i) => i.uid === uid);
-  // Lamps standing on a piece travel with it.
-  if (p.item.category !== 'lamp') {
-    for (const o of set.placements) if (o !== p && o.item.category === 'lamp' && o.item.h <= 70 && Math.abs(o.x - p.x) * 2 < footprint(p.item, p.rot).w && Math.abs(o.z - p.z) * 2 < footprint(p.item, p.rot).d) Object.assign(o, { x: o.x + x - p.x, z: o.z + z - p.z });
-  }
+  // What stands on a piece travels with it.
+  for (const o of set.placements) if (o !== p && restsOn(o, [p])) Object.assign(o, { x: o.x + x - p.x, z: o.z + z - p.z });
   Object.assign(p, { x, z });
 }
 
@@ -182,11 +180,19 @@ async function printQuote(set) {
     el('p', {}, roomText()),
     ...(scene ? [el('img', { className: 'scene', src: scene, alt: '' })] : []),
     el('table', {}, el('thead', {}, el('tr', {}, ['photo', 'name', 'sizeHead', 'unitPrice', 'qty', 'sum'].map((k) => el('th', {}, t(k))))),
-      el('tbody', {}, set.lines.map(cells)),
+      el('tbody', {}, priced(set).map(cells)),
       el('tfoot', {}, el('tr', {}, el('td', { colSpan: 5 }, t('total')), el('td', { className: 'num' }, formatMoney(total(set)))))),
   );
+  const drawn = set.lines.filter((l) => byId.get(l.id).extra).map((l) => isolate(byId.get(l.id).name));
+  if (drawn.length) sheet.append(el('p', {}, t('illustration', { names: drawn.join(', ') })));
   await settle([...sheet.querySelectorAll('img')]);
   window.print();
+}
+
+// Only what is for sale. Pieces drawn for illustration have no price.
+function priced(set) {
+  const byId = itemsById();
+  return set.lines.filter((l) => !byId.get(l.id).extra);
 }
 
 async function saveScreenshot() {
@@ -199,7 +205,7 @@ export function whatsappText(set) {
   const byId = itemsById();
   return [
     `*${roomText()}*`,
-    ...set.lines.map((l) => {
+    ...priced(set).map((l) => {
       const i = byId.get(l.id);
       return `• ${i.name}${i.online ? ` (${i.shop})` : ''}${l.qty > 1 ? ` ×${l.qty}` : ''}, ${formatSize(i)}, ${formatMoney(i.price * l.qty)}`;
     }),
@@ -274,17 +280,17 @@ export function renderResults(root) {
     return el('li', {},
       button(photoImg(i), () => select(units[0]?.uid), { className: 'pic', 'aria-label': t('showItem', { name: i.name }) }),
       el('h3', {}, el('bdi', {}, i.name)),
-      el('div', { className: 'meta' }, el('span', {}, formatSize(i)), el('strong', {}, formatMoney(i.price * l.qty))),
+      el('div', { className: 'meta' }, el('span', {}, formatSize(i)), i.extra ? el('span', {}, t('notPriced')) : el('strong', {}, formatMoney(i.price * l.qty))),
       l.reason ? el('p', { className: 'reason' }, l.reason[document.documentElement.lang] || l.reason.he || l.reason.en) : null,
       i.online ? shopLink(i) : null,
-      !i.online && l.qty > i.stock ? el('p', { className: 'reason' }, t('inStock', { have: String(i.stock) })) : null,
+      !i.online && !i.extra && l.qty > i.stock ? el('p', { className: 'reason' }, t('inStock', { have: String(i.stock) })) : null,
       bad ? el('p', { className: 'problem' }, t(PROBLEM_TEXT[bad])) : null,
       el('div', { className: 'controls' },
         el('div', { className: 'step' },
           button('−', () => removeUnit(set, units.at(-1).uid), { 'aria-label': `${t('less')} ${i.name}`, disabled: l.qty <= 1 }),
           el('output', {}, String(l.qty)),
           button('+', () => addUnit(set, i), { 'aria-label': `${t('more')} ${i.name}`, disabled: l.qty >= most(i) })),
-        button(t('swap'), () => openSwap(set, l.id), { 'data-swap': l.id }),
+        i.category === 'decor' ? null : button(t('swap'), () => openSwap(set, l.id), { 'data-swap': l.id }),
         button(t('remove'), () => removeLine(set, l.id), { className: 'quiet' })));
   };
 
@@ -294,9 +300,9 @@ export function renderResults(root) {
       set.lines.length ? el('ul', { className: 'lines' }, set.lines.map(line)) : el('p', {}, t('emptySet')),
       button(t('addItem'), () => openAdd(set), { id: 'add-item' })),
     el('div', { className: 'foot' }, el('div', { className: 'exports' },
-      button(t('quote'), () => printQuote(set), { id: 'export-quote', disabled: !set.lines.length }),
+      button(t('quote'), () => printQuote(set), { id: 'export-quote', disabled: !priced(set).length }),
       button(t('screenshot'), saveScreenshot, { id: 'export-shot' }),
-      button(t('whatsapp'), () => copyWhatsapp(set), { id: 'export-whatsapp', disabled: !set.lines.length }))),
+      button(t('whatsapp'), () => copyWhatsapp(set), { id: 'export-whatsapp', disabled: !priced(set).length }))),
   ].filter(Boolean));
   root.querySelector('.scroll').scrollTop = keep;
 }
@@ -316,9 +322,9 @@ export function renderCard() {
   const bad = findProblems(state.room, set.placements).get(p.uid);
   card.replaceChildren(photoImg(p.item), el('div', { className: 'body' },
     el('h3', {}, el('bdi', {}, p.item.name)),
-    el('div', { className: 'row' }, el('span', {}, formatSize(p.item)), el('strong', {}, formatMoney(p.item.price))),
+    el('div', { className: 'row' }, el('span', {}, formatSize(p.item)), p.item.extra ? el('span', {}, t('notPriced')) : el('strong', {}, formatMoney(p.item.price))),
     bad ? el('p', { className: 'problem', role: 'alert' }, t(PROBLEM_TEXT[bad])) : null),
   el('div', { className: 'actions' },
-      button(t('rotate'), () => rotateUnit(set, p.uid), { id: 'card-rotate' }), button(t('swap'), () => openSwap(set, p.item.id)),
+      button(t('rotate'), () => rotateUnit(set, p.uid), { id: 'card-rotate' }), p.item.category === 'decor' ? null : button(t('swap'), () => openSwap(set, p.item.id)),
       button(t('remove'), () => removeUnit(set, p.uid)), button(t('close'), () => select(null))));
 }

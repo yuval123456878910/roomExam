@@ -1,5 +1,5 @@
 import { CATEGORIES, ROOM_TYPES, WALLS, clean } from '../public/js/shared/domain.js';
-import { readWishes } from '../public/js/shared/wishes.js';
+import { readExtras, readWishes } from '../public/js/shared/wishes.js';
 import { asLink } from '../public/js/shared/online.js';
 import { DEFAULT_FLOOR, isHex } from '../public/js/shared/colors.js';
 
@@ -39,6 +39,7 @@ export function readRoom(raw) {
     unlimited: raw.unlimited === true,
     words: text(raw.words, 600, 'room.words'),
     wishes: readWishes(list(raw.wishes, 10, 'room.wishes')),
+    extras: readExtras(list(raw.extras, 12, 'room.extras')),
     doors: list(raw.doors, 4, 'room.doors').map((o) => opening(o, 'room.doors')),
     windows: list(raw.windows, 6, 'room.windows').map((o) => ({ ...opening(o, 'room.windows'), sill: num(o.sill ?? 90, 0, 300, 'room.windows') })),
     must: {
@@ -103,7 +104,7 @@ export const readLink = (raw) => (raw === undefined ? null : (typeof raw === 'st
 export function readProduct(raw) {
   if (!isObject(raw)) fail('item');
   return {
-    name: text(raw.name, 120, 'item.name') || fail('item.name'), category: readCategory(raw.category),
+    name: text(raw.name, 120, 'item.name') || fail('item.name'), category: raw.category === 'decor' ? 'decor' : readCategory(raw.category),
     w: num(raw.w, 1, 1000, 'item.size'), d: num(raw.d, 1, 1000, 'item.size'), h: num(raw.h, 1, 1000, 'item.size'),
     color: text(raw.color, 40, 'item.color'), style: text(raw.style, 40, 'item.style'), look: text(raw.look, 500, 'item.look'),
   };

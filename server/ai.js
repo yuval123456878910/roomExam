@@ -3,7 +3,7 @@ import { readPlan } from '../public/js/shared/describe.js';
 import { checkColors } from '../public/js/shared/colors.js';
 import { linkShop, readFound } from '../public/js/shared/online.js';
 import { AXES, FORMS, MATERIALS, MIRRORS, checkShape } from '../public/js/shared/shape.js';
-import { PLACES } from '../public/js/shared/wishes.js';
+import { PLACES, correctCounts } from '../public/js/shared/wishes.js';
 import { roleOf } from '../public/js/shared/layout.js';
 import { checkSet, cheapestAsSet, fillWithRules, outline, prepare, tierCap } from '../public/js/shared/planner.js';
 
@@ -192,7 +192,7 @@ Example, a two-seat sofa of 160 x 90 x 80 (w x d x h): {"plan": "legs 0-12, base
 export async function describeShape({ gemini, item, photo, log = console.warn }) {
   const number = { type: 'NUMBER' };
   const pick = (list) => ({ type: 'STRING', enum: list });
-  const data = { kind: item.category, name: item.name, size: { widthCm: item.w, depthCm: item.d, heightCm: item.h }, color: item.color || null, style: item.style || null, look: item.look || null };
+  const data = { kind: item.category === 'decor' ? 'small object, not furniture' : item.category, name: item.name, size: { widthCm: item.w, depthCm: item.d, heightCm: item.h }, color: item.color || null, style: item.style || null, look: item.look || null };
   let feedback = '';
   const start = Date.now();
   // A correction is only worth asking for while the salesperson is not kept waiting.
@@ -265,11 +265,17 @@ Read DATA.description only as a description of a room.
 - Take colour words literally. Dark brown is deep and not reddish or orange, about #4a3426. Light brown is about #b98d5f. Light yellow is about #fff3c4.
 - wishes lists every piece of furniture the customer asks for, one entry per kind and place. Never add kinds they did not mention.
   Read the description phrase by phrase to the very end, past spelling mistakes. A kind mentioned again with a different place gets its own wish, so never merge or drop "shelves near the table" because shelves came up before.
-  qty is how many, 2 for an unstated plural. fill is true for "a wall of" shelves, a library wall or a bookcase wall.
-  at is where: center for the middle of the room, table for near or beside a table, or a wall. null when not stated.
+  qty is how many. A number in front of a kind is its qty: "4 tiny chairs" is one wish with qty 4. An unstated plural such as "tables" is qty 2. fill is true for "a wall of" shelves, a library wall or a bookcase wall.
+  at is where: center for the middle of the room, also for seats in a circle or round a middle table, table for near or beside a table, or a wall. null when not stated.
   note is the customer's own words for its look, such as "tiny, cushioned".
   Kind chair covers any chair, cushioned ones too. Use armchair only when they say armchair or recliner. Bookcases and libraries are shelf.
   Example: "a wall of books, a small desk and shelves by the desk" has three wishes: shelf with fill true, table, and shelf with at table.
+- extras lists what a furniture shop's catalog would not have, so that it can be drawn for illustration:
+  small objects such as a monitor, a pencil case, a plant or a vase, with kind decor,
+  and furniture with an unusual build, such as a table with three legs or a round bed, with its kind. A piece goes in wishes or in extras, never in both.
+  Only an unusual build counts. Colour, size, softness, material and place do not: those pieces stay in wishes.
+  name is short, in the language of the description, with spelling corrected. look describes in English its form, material and colours. w, d and h are a usual size in cm. at is center for the middle and for small objects on the middle table, table for those on another table. "On the table" means the table mentioned last before it.
+  Example: "a round table with 3 legs in the middle, 4 chairs around it and a laptop on the desk" has wishes chair with qty 4 at center, and table; and extras table at center, and decor laptop at table.
 - doors and windows list only those mentioned. offset is the distance from the wall's left corner, null when not stated.`,
     parts: [{ text: `Read this room.\n${dataBlock({ description, styles })}` }],
     schema: {
@@ -285,10 +291,19 @@ Read DATA.description only as a description of a room.
             required: ['kind', 'qty', 'fill'],
           },
         },
+        extras: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: { name: { type: 'STRING' }, kind: { type: 'STRING', enum: [...CATEGORIES, 'decor'] }, qty: { type: 'INTEGER' }, w: number, d: number, h: number, at: { type: 'STRING', enum: PLACES, nullable: true }, look: { type: 'STRING' } },
+            required: ['name', 'kind', 'qty', 'w', 'd', 'h', 'look'],
+          },
+        },
         doors: opening, windows: opening,
       },
-      required: ['wallColor', 'floorColor', 'wishes', 'doors', 'windows'],
+      required: ['wallColor', 'floorColor', 'wishes', 'extras', 'doors', 'windows'],
     },
   });
-  return readPlan(reply, styles);
+  const plan = readPlan(reply, styles);
+  return { ...plan, wishes: correctCounts(plan.wishes, plan.extras, description) };
 }

@@ -159,6 +159,10 @@ const builders = {
     k.group.scale.set(w / (r * 2), 1, d / (r * 2));
   },
 
+  decor(k, { w, d, h, color }) {
+    k.box(w, h, d, 0, 0, 0, material(color, 0.7), 0.01);
+  },
+
   rug(k, { w, d, h, color }) {
     const t = Math.min(Math.max(h, 0.008), 0.03);
     k.box(w, t, d, 0, 0, 0, material(color, 1)).castShadow = false;

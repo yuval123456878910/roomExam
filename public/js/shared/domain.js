@@ -92,6 +92,9 @@ const CATEGORY_WORDS = [
   ['bed', ['bed', 'מיטה', 'מיטת', 'מיטות']],
 ];
 
+// Keeps a name such as "3-leg table" in order inside text of the other direction.
+export const isolate = (text) => `\u2068${text}\u2069`;
+
 // The first furniture word in the name decides, because "bed table" style compounds are rare
 // in Hebrew and the head noun comes first there. In English the last word is the head noun.
 export function guessCategory(text) {

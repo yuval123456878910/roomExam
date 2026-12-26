@@ -1,5 +1,5 @@
 // What the customer asked for: how many of a kind and where. Pure code shared by browser and server.
-import { CATEGORIES, WALLS, clean } from './domain.js';
+import { CATEGORIES, WALLS, clean, guessCategory } from './domain.js';
 
 export const PLACES = ['center', 'table', ...WALLS];
 
@@ -12,6 +12,62 @@ export function readWishes(raw) {
     at: PLACES.includes(w.at) ? w.at : null,
     note: typeof w.note === 'string' ? clean(w.note, 60) : '',
   }));
+}
+
+// Things the customer asked for that the shop does not sell. They are shown for illustration, never priced.
+// kind is 'decor' for small objects, or a kind of furniture for a special build such as a table with three legs.
+export const MAX_EXTRAS = 5;
+export function readExtras(raw) {
+  const side = (v, max) => (typeof v === 'number' && Number.isFinite(v) && v >= 1 && v <= max ? Math.round(v * 10) / 10 : null);
+  return (Array.isArray(raw) ? raw : []).slice(0, 12).map((x) => {
+    const kind = CATEGORIES.includes(x?.kind) ? x.kind : 'decor';
+    const max = kind === 'decor' ? 150 : 400;
+    return {
+      name: typeof x?.name === 'string' ? clean(x.name, 60) : '', kind, w: side(x?.w, max), d: side(x?.d, max), h: side(x?.h, max),
+      qty: Number.isInteger(x?.qty) ? Math.min(6, Math.max(1, x.qty)) : 1,
+      at: PLACES.includes(x?.at) ? x.at : null, look: typeof x?.look === 'string' ? clean(x.look, 300) : '',
+    };
+  }).filter((x) => x.name && x.w && x.d && x.h).slice(0, MAX_EXTRAS);
+}
+export const extraItems = (room) => (room.extras || []).map((x, n) => ({
+  id: `X${n + 1}`, name: x.name, category: x.kind, w: x.w, d: x.d, h: x.h, at: x.at, look: x.look, price: 0, stock: null, photo: '', color: '', style: '', extra: true,
+}));
+export const extraUnits = (room) => extraItems(room).flatMap((item, n) => Array.from({ length: room.extras[n].qty }, (_, k) => ({ uid: `${item.id}-${k + 1}`, item })));
+
+const NUMBERS = new Map(['one|אחד|אחת', 'two|שני|שתי|שניים|שתיים', 'three|שלושה|שלוש|שלושת', 'four|ארבעה|ארבע|ארבעת', 'five|חמישה|חמש', 'six|שישה|שש', 'seven|שבעה|שבע', 'eight|שמונה']
+  .flatMap((words, n) => words.split('|').map((w) => [w, n + 1])));
+// "3 leg table" and "2 seat sofa" count parts of one piece, and "4 metres" is a size.
+const PART = /^(leg|seat|door|drawer|tier|shelf|shelves|level|piece|person|people|wall|cm|mm|m$|met|רגל|מושב|דלת|מגיר|מדפ|קומ|קיר|חלק|מטר|ס"מ|ס״מ|מ$)/i;
+
+// The amounts written in the text, by kind. The AI sometimes loses one.
+export function statedCounts(text) {
+  const out = {};
+  for (const part of String(text).toLowerCase().split(/[,.;\n]|\band\b|\bwith\b/)) {
+    const words = part.trim().split(/\s+/);
+    for (let n = 0; n < words.length - 1; n++) {
+      const count = /^\d$/.test(words[n]) ? Number(words[n]) : NUMBERS.get(words[n]);
+      if (!count || PART.test(words[n + 1].replace(/^-/, ''))) continue;
+      for (let end = n + 2; end <= Math.min(words.length, n + 5); end++) {
+        if (/^\d/.test(words[end - 1])) break;
+        const kind = guessCategory(words[end - 1]);
+        if (!kind) continue;
+        out[kind] = (out[kind] || 0) + count;
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+export function correctCounts(wishes, extras, text) {
+  const same = (kind) => (kind === 'armchair' || kind === 'chair' ? ['chair', 'armchair'] : [kind]);
+  const out = wishes.map((w) => ({ ...w }));
+  for (const [kind, count] of Object.entries(statedCounts(text))) {
+    const mine = out.filter((w) => same(kind).includes(w.kind) && !w.fill);
+    const have = [...mine, ...extras.filter((x) => same(kind).includes(x.kind))].reduce((n, w) => n + w.qty, 0);
+    if (mine.length && have < count) mine[0].qty = Math.min(8, mine[0].qty + count - have);
+  }
+  return out;
 }
 
 // A small armchair is a fine answer to "a chair", but a dining chair is no answer to "an armchair".

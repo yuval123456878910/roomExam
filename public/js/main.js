@@ -1,6 +1,6 @@
 import { $, button, el, openDialog, toast } from './dom.js';
 import { api } from './api.js';
-import { aiReady } from './online.js';
+import { addShape, aiReady } from './online.js';
 import { applyPlan, readPlan } from './shared/describe.js';
 import { applyLanguage, lang, t } from './i18n.js';
 import { loadState, saveState, state } from './state.js';
@@ -9,8 +9,10 @@ import { onCatalogChange, render as renderCatalog } from './catalog.js';
 import { renderColors } from './colors.js';
 import { renderRoomForm, roomErrors } from './room-form.js';
 import { activeSet, moveUnit, renderCard, renderResults, select, setHooks } from './results.js';
-import { TIERS, checkSet, cheapestAsSet, fillWithRules, outline, prepare, shortlist, tierCap } from './shared/planner.js';
-import { findProblems, layoutRoom, toUnits } from './shared/layout.js';
+import { TIERS, arrange, checkSet, cheapestAsSet, fillWithRules, outline, prepare, shortlist, tierCap } from './shared/planner.js';
+import { isolate } from './shared/domain.js';
+import { extraItems } from './shared/wishes.js';
+import { findProblems } from './shared/layout.js';
 
 let viewer = null;
 let building = ''; // the message key while the AI or the planner works
@@ -120,15 +122,26 @@ async function build(notes = []) {
   });
 
   try {
-    const ctx = prepare(room, state.catalog);
-    const plan = outline(ctx);
+    let ctx = prepare(room, state.catalog);
+    let plan = outline(ctx);
+    const crowded = plan.problem === 'space' && room.extras.length;
+    if (crowded) { // what is for sale comes before what is only drawn
+      room.extras = [];
+      ctx = prepare(room, state.catalog);
+      plan = outline(ctx);
+    }
+    const extras = extraItems(ctx.room);
     const sets = {};
     const notices = [...notes];
+    if (crowded) notices.push({ key: 'extrasNoRoom', values: { names: state.room.extras.map((x) => isolate(x.name)).join(', ') } });
     if (ctx.missingMust.length) notices.push({ key: 'mustSkipped', values: { names: ctx.missingMust.map((id) => state.catalog.find((i) => i.id === id)?.name || id).join(', ') } });
     for (const { kind, why, have } of ctx.short) notices.push({ key: `short_${why}`, values: { kind: [kind], have: String(have) }, find: why === 'budget' ? null : kind });
     state.problem = plan.problem;
     state.missing = ctx.missingRoles;
 
+    // Shapes and sets are asked for side by side, so the wait is only as long as the slower one.
+    const shaped = Promise.all(plan.cheapest && state.ai.working ? extras.map(addShape) : []);
+    if (extras.length && plan.cheapest) notices.push({ key: 'illustration', values: { names: extras.map((i) => isolate(i.name)).join(', ') } });
     if (plan.open.length && state.ai.working) {
       try {
         const items = shortlist(ctx);
@@ -146,14 +159,18 @@ async function build(notes = []) {
         notices.push({ key: 'aiDown' });
       }
     }
+    await shaped;
     fillWithRules(ctx, plan.open, plan.cheapest, sets);
     if (plan.cheapest) for (const tier of TIERS) sets[tier] ||= { ...cheapestAsSet(ctx, plan.cheapest), floor: plan.cheapest.total };
 
     for (const set of Object.values(sets)) {
-      const { placements, unplaced, tight } = layoutRoom(ctx.room, toUnits(set.lines.map((l) => ({ item: ctx.byId.get(l.id), qty: l.qty }))));
+      const { placements, unplaced, tight } = arrange(ctx, set.lines);
       if (unplaced.length) throw new Error('layout');
-      Object.assign(set, { placements, tight });
+      const drawn = new Map(extras.map((i) => [i.id, i])); // these carry the shapes from the AI
+      for (const p of placements) p.item = drawn.get(p.item.id) || p.item;
+      Object.assign(set, { placements, tight, lines: [...set.lines, ...extras.map((i, n) => ({ id: i.id, qty: room.extras[n].qty, reason: null }))] });
     }
+    if (plan.cheapest) state.online = extras;
     state.sets = plan.cheapest ? sets : null;
     state.notices = notices;
     state.active = plan.problem === 'budget' ? 'value' : 'balanced';

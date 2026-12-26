@@ -3,7 +3,7 @@ import { $, button, el, textBox } from './dom.js';
 import { colorRow } from './colors.js';
 import { t } from './i18n.js';
 import { saveState, state } from './state.js';
-import { CATEGORIES, ROOM_TYPES, WALLS } from './shared/domain.js';
+import { CATEGORIES, ROOM_TYPES, WALLS, isolate } from './shared/domain.js';
 import { wallLength } from './shared/layout.js';
 
 let words = ''; // the room as the salesperson described it
@@ -100,6 +100,13 @@ export function renderRoomForm(root, { changed, build, describe }) {
       redraw();
     }, { 'aria-label': `${t('remove')} ${label}` });
   };
+  const extra = (x) => {
+    const label = isolate(x.name) + (x.qty > 1 ? ` ×${x.qty}` : '');
+    return button(label, () => {
+      room.extras = room.extras.filter((o) => o !== x);
+      redraw();
+    }, { 'aria-label': `${t('remove')} ${label}` });
+  };
   const more = (key, title, ...content) => el('details', { open: open[key], ontoggle: (e) => {
     open[key] = e.target.open;
   } }, el('summary', {}, title), content);
@@ -143,8 +150,8 @@ export function renderRoomForm(root, { changed, build, describe }) {
       colorRow('floorColor', update),
       el('div', {}, el('label', { htmlFor: 'room-style' }, t('style')), style),
       el('div', {}, el('label', { htmlFor: 'room-must' }, t('mustHave')), must,
-        room.wishes.length + room.must.categories.length + room.must.ids.length
-          ? el('div', { className: 'chips' }, room.wishes.map(wish), room.must.categories.map((c) => chip(t(c), 'categories', c)), room.must.ids.map((id) => chip(names.get(id) || id, 'ids', id)))
+        room.wishes.length + room.extras.length + room.must.categories.length + room.must.ids.length
+          ? el('div', { className: 'chips' }, room.wishes.map(wish), room.extras.map(extra), room.must.categories.map((c) => chip(t(c), 'categories', c)), room.must.ids.map((id) => chip(names.get(id) || id, 'ids', id)))
           : null),
       more('openings', t('doorsWindows'), room.doors.map((o) => opening('doors', o)), room.windows.map((o) => opening('windows', o)),
         el('div', { className: 'inline' },
